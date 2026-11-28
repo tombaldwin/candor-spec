@@ -25,6 +25,8 @@ Run it after any patch-cycle commit that adds a section here.
 
 ## Unreleased
 
+- **0.44.1 patch cycle; SPEC.md unchanged, floor stays ⟨0.44⟩.** SOUNDNESS register: the swift floor lane closes R2031–R2036, R2038, R2039, R2043–R2045 and R2047, the swift no-execution fix closes R2065, and the rust floor lane closes R2061, R1323, R1571, R1701, R1735, R1764, R1777, R1778, R1827 and files closed rows R2062–R2064. New open rows: R2068 (rust: a dependency path binds a same-leaf local type, a fabrication already on 0.44.0), R2069, R2070, R2071.
+
 ## [0.44.0] — 2026-11-28
 
 - **⟨0.44⟩ floor.** Every engine declares `0.44`; the Contents version banner moved and its ledger entry was re-anchored.
