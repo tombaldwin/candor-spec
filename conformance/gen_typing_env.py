@@ -79,7 +79,7 @@ SPEC_CLAUSES = [
     ("§2.3 ⟨0.45⟩ S-A", "A producer MUST NOT emit the key over answers no typer gave."),
     ("§2.3 ⟨0.45⟩ S-A", "When it does emit the key, every member above except `identity` and `mode` MUST be present."),
     ("§2.3 ⟨0.45⟩ S-E", "A reader MUST tolerate the key (§2), and a verdict it produces is the verdict it would produce without it."),
-    ("§2.3 ⟨0.45⟩ S-B", "its `unanalyzed`"[:0] + "No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`."),
+    ("§2.3 ⟨0.45⟩ S-B", "No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`."),
     ("§2.3 ⟨0.45⟩ S-D", "A row that carries `usr` MUST carry the `fn` and `hash` it would carry without it"),
     ("§2.3 ⟨0.45⟩ S-F", "THE ⟨0.21⟩ VERDICT APPLIES UNCHANGED, AND A CONSUMER MUST NOT NEED THE REASON TO APPLY IT."),
     ("§2.3 ⟨0.45⟩ S-F", "A certain violation still dominates (exit 1, §3.3 ⟨0.24⟩)."),
@@ -265,7 +265,7 @@ def typed_shape_problems(docs):
         dep = [x.get("package") for x in t.get("dependencies") or [] if isinstance(x, dict)]
         if dep != sorted(dep):
             p.append("dependencies not ordered by package")
-        if "syntactic" in json.dumps(t):
+        if "syntactic" in [t.get("typer"), t.get("target"), t.get("mode")] + list(t.get("plan") or []):
             p.append("a typedBy value says syntactic")
         if any("typedBy" in f for f in d.get("functions") or [] if isinstance(f, dict)):
             p.append("a unit carries its own typedBy")

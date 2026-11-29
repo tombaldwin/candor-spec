@@ -4130,9 +4130,9 @@
    "unenforced": "THE LEAD PARAGRAPH of the ⟨0.42⟩ switches clause: (RE-ANCHORED 2026-11-13: the 0.41.3 measurement line gained the annotation '(measured at spec 0.41, informative)' for the AGENTS drift gate; wording otherwise unchanged, classification kept.) a measurement record (candor-scan 0.41.3 CANDOR_R1608_OFF, candor-ts CANDOR_CT2_OFF) and the argument that no earlier MUST named a remedy. It adds no obligation beyond the bullets below it, each classified on its own; the measured example is PART 109's rust cell"
   },
   {
-   "sha": "62f3c71c7883e46d",
+   "sha": "754d3593f6fdf5e1",
    "at": "3.4 The configuration file — `.candor/config` (S",
-   "excerpt": "- **WHAT IS A RESULT-MOVING SWITCH — BY DEFINITION, NEVER BY A LIST OF NAMES.** An environment variable whose ",
+   "excerpt": "- **WHAT IS A RESULT-MOVING SWITCH — BY DEFINITION, NEVER BY A LIST OF NAMES.** An ambient input whose value, ",
    "part": "PART 109 (unconsulted — a prefixed name the engine never reads is not listed; live — each engine's real switch changes a result on its fixture; jp_live — a java system property moves a result by `-D`, JAVA_TOOL_OPTIONS and JDK_JAVA_OPTIONS alike). The by-effect definition itself is not machine-checkable, and no cell can show that a variable outside the four is or is not a switch"
   },
   {
@@ -4223,7 +4223,13 @@
    "sha": "929c24ec6e72e495",
    "at": "S-A — the typing environment, `typedBy`",
    "excerpt": "⟨0.45⟩ `\"typedBy\"` is an ENVELOPE-level key: **THE ENVIRONMENT THAT A COMPILER-TYPED BINDING IS TRUE RELATIVE ",
-   "part": "PART 111 (a_tol: every reader ignores a full typedBy carrying an unknown future member, four-way; the producer shape is a_emit, PENDING on ts)"
+   "part": "PART 111 (a_tol: every reader ignores a full typedBy carrying an unknown future member, four-way; the producer shape is a_emit, PENDING on rust and swift until their typer arms land; candor-ts is not bound)"
+  },
+  {
+   "sha": "93921e5e95e679fb",
+   "at": "S-A — the typing environment, `typedBy`",
+   "excerpt": "- `mode` is OPTIONAL, and its only value is `serve`. It is present when a resident session answered (a long-li",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: needs a producer with a resident session; the cell is rust T1's seeded warm == cold byte-identical acceptance (the determinism row compares equal `typedBy`), and `mode` is informative so the guard does not compare it"
   },
   {
    "sha": "f96f1ebdb54e3ac8",
@@ -4286,7 +4292,7 @@
    "part": "PART 113 (f_cause: an `untyped:<cause no engine knows>` entry gates four-way exactly as `untyped` does and is echoed verbatim; the producer half — minting only kebab-case tokens with no free text — needs a typed producer, GAP until T1/T1a)"
   },
   {
-   "sha": "96f63309f7e3f230",
+   "sha": "d04e05f96ee9c9d0",
    "at": "S-C — one declared configuration (the first half",
    "excerpt": "- ⟨0.45⟩ **A PRODUCER MAY ANSWER FOR ONE CONFIGURATION IN PLACE OF A ⟨0.38⟩ UNION ONLY WHEN THE OPERATOR DECLA",
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no producer can take an operator declaration yet; the cells are T1's rust and T1a's swift single-target seeds (declared configuration honoured from the command line, ignored from `.candor/config`, `declared: true` and `accepted` recorded)"
@@ -4340,7 +4346,7 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: a prohibition on respelling dispatchesOn when identities arrive; PART 92 pins today's dispatchesOn keys, and the identity form of dispatchesOn is not drafted"
   },
   {
-   "sha": "379fdfaeead42fd7",
+   "sha": "4fc9ee9990daf193",
    "at": "S-E — `accept syntactic`, and the `accepted` key",
    "excerpt": "- ⟨0.45⟩ **`accept syntactic` IS AN OPERATOR DECLARATION THAT A SYNTACTIC ANSWER IS ACCEPTED WHERE NO TYPER AN",
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no producer has a typer to fail, so no engine can yet sign for a syntactic answer; the cells are T1/T1a's typer-unavailable seed run with and without the declaration (INCOMPLETE and `untyped` entries without it, `accepted` and none with it, and ignored in a tree file)"
@@ -4352,10 +4358,16 @@
    "part": "PART 111 (a_acc: a report carrying `accepted` gates four-way exactly as without it; the producer half — listing only declared values, omitted when empty — needs a producer that accepts a declaration, GAP until T1/T1a)"
   },
   {
-   "sha": "98bca00b18ddef41",
+   "sha": "e2c7b22af71b202f",
    "at": "S-E — `accept syntactic`, and the `accepted` key",
    "excerpt": "- ⟨0.45⟩ **`accepted` IS NOT A §3.4 SWITCH, AND NO GATE REFUSES ON IT.** §3.4 makes a gate over a report carry",
-   "part": "PART 111 (a_acc: no gate refuses on the key, four-way, with its plain control exiting 1; a_acc goes red under CANDOR_PROBE_FAULT)"
+   "part": "PART 111 (a_acc: no gate refuses on the key, four-way, with its plain control exiting 1; a_acc goes red under CANDOR_PROBE_FAULT). The §3.4 side of the carve-out is the new sentence in §3.4's switch definition"
+  },
+  {
+   "sha": "72bad00d92014f36",
+   "at": "S-E — `accept syntactic`, and the `accepted` key",
+   "excerpt": "- ⟨0.45⟩ **A VERDICT ECHOES `accepted`, AND A CONSUMER OF A PRODUCER THAT CARRIES IT DISCLOSES THE PRODUCER.**",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: verdict echo and acceptedDependencies are T3 work, over a producer that emits `accepted` and a chained consumer; the cell is a chained arm with PART 110's live-join proof first"
   },
   {
    "sha": "1d5eff86d0838038",
@@ -4391,10 +4403,10 @@
    "sha": "7ef9a0940a03080c",
    "at": "S-G — the no-execution invariant",
    "excerpt": "- ⟨0.45⟩ **A SCAN MUST NOT EXECUTE ANYTHING FROM THE SCANNED TREE.** §2 ⟨0.32⟩ says this of one derivation (*a",
-   "part": "PART 114 (g_rs_buildrs: candor-scan runs no build.rs, scored, beside g_rs_live which shows the trap fires under cargo build; g_sw_whole: a whole-repo candor-swift scan runs no manifest, scored; g_sw_target PENDING — candor-swift --target EXECUTES the manifest via swift package dump-package, measured; java/ts GAP with reasons in the slice)"
+   "part": "PART 114 (g_rs_buildrs: candor-scan runs no build.rs, scored, beside g_rs_live which shows the trap fires under cargo build; g_sw_whole: a whole-repo candor-swift scan runs no manifest, scored; g_sw_target: the same with `--target`, scored since candor-swift 671ab0f closed R2065 (it executed the manifest via swift package dump-package); java/ts GAP with reasons in the slice)"
   },
   {
-   "sha": "5ee856987bb4a60b",
+   "sha": "f7682d6f7c854943",
    "at": "S-G — the no-execution invariant",
    "excerpt": "Toolchain and SDK code runs as the toolchain does: the compiler, and the macro plugins the toolchain or SDK sh",
    "unenforced": "sentences no row can hold today: toolchain-vs-tree code needs a compiler-typed producer and a third-party-macro module (never synthesized, disclosed per use — the swift design's macro probe is the cell), the `cargo metadata` sentence is audited by rust T1's exec audit against an enumerated allowed set of binaries (an exec trace, not a marker count), and the oracle-instrument sentence binds how an instrument is OFFERED, which no conformance row observes"
@@ -4436,7 +4448,7 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no evaluator exists; the cells are `path: \"../x\"`, a symlink escaping the package and an unsafeFlag outside the allowlist"
   },
   {
-   "sha": "c8ad42a468d51d71",
+   "sha": "aafda61e0ef1a183",
    "at": "S-G — the no-execution invariant",
    "excerpt": "4. **The evaluator MUST refuse rather than approximate.** A construct outside the subset makes the package's m",
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no evaluator exists; the cell is every outside-subset construct in the pool producing `untyped` with the construct named, never a partial plan"

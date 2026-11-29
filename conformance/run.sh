@@ -3390,7 +3390,9 @@ P111_OK=0
 (
   export CANDOR_SCAN_BIN="$SCAN" CANDOR_QUERY_BIN="$QUERY" CANDOR_JAVA_JAR="$JAR"
   [ -n "$TS_PRESENT" ] && export CANDOR_TS="$TS_DIR"
-  [ -n "$SW_PRESENT" ] && export CANDOR_SWIFT="$SW_DIR"
+  # part.sh slices omit the swift detection block, so SW_PRESENT may be unset here: look for the tree directly
+  SW_DIR="${SW_DIR:-${CANDOR_SWIFT:-$HERE/../../candor-swift}}"
+  { [ -n "${SW_PRESENT:-}" ] || [ -f "$SW_DIR/Package.swift" ]; } && export CANDOR_SWIFT="$SW_DIR"
   python3 "$HERE/gen_typing_env.py" --part 111
 ) || { P111_OK=1; rc=1; }
 [ "$P111_OK" = 0 ] || echo "  -> DIVERGE — a FAIL on a_tol is a reader that does not ignore `typedBy` (its plain control is the exit-1 cell every gate must fire on); on a_absent a syntactic producer claiming a typer it never asked; a PENDING CELL PASSED is an engine that landed its port: retire its line in gen_typing_env.py's PENDING table"
@@ -3411,7 +3413,9 @@ P112_OK=0
 (
   export CANDOR_SCAN_BIN="$SCAN" CANDOR_QUERY_BIN="$QUERY" CANDOR_JAVA_JAR="$JAR"
   [ -n "$TS_PRESENT" ] && export CANDOR_TS="$TS_DIR"
-  [ -n "$SW_PRESENT" ] && export CANDOR_SWIFT="$SW_DIR"
+  # part.sh slices omit the swift detection block, so SW_PRESENT may be unset here: look for the tree directly
+  SW_DIR="${SW_DIR:-${CANDOR_SWIFT:-$HERE/../../candor-swift}}"
+  { [ -n "${SW_PRESENT:-}" ] || [ -f "$SW_DIR/Package.swift" ]; } && export CANDOR_SWIFT="$SW_DIR"
   python3 "$HERE/gen_typing_env.py" --part 112
 ) || { P112_OK=1; rc=1; }
 [ "$P112_OK" = 0 ] || echo "  -> DIVERGE — a FAIL on d_tol is a reader that does not ignore `usr` or `typedBy.identity`; on d_absent a producer publishing an identity no typer minted; a PENDING CELL PASSED is an engine that landed its port: retire its line in gen_typing_env.py's PENDING table"
@@ -3432,7 +3436,9 @@ P113_OK=0
 (
   export CANDOR_SCAN_BIN="$SCAN" CANDOR_QUERY_BIN="$QUERY" CANDOR_JAVA_JAR="$JAR"
   [ -n "$TS_PRESENT" ] && export CANDOR_TS="$TS_DIR"
-  [ -n "$SW_PRESENT" ] && export CANDOR_SWIFT="$SW_DIR"
+  # part.sh slices omit the swift detection block, so SW_PRESENT may be unset here: look for the tree directly
+  SW_DIR="${SW_DIR:-${CANDOR_SWIFT:-$HERE/../../candor-swift}}"
+  { [ -n "${SW_PRESENT:-}" ] || [ -f "$SW_DIR/Package.swift" ]; } && export CANDOR_SWIFT="$SW_DIR"
   python3 "$HERE/gen_typing_env.py" --part 113
 ) || { P113_OK=1; rc=1; }
 [ "$P113_OK" = 0 ] || echo "  -> DIVERGE — a FAIL on f_untyped is a consumer that keys on the reason vocabulary or drops the entry (a green over an untyped file); on f_viol the violation did not dominate; on f_ctl the fixture itself is wrong; a PENDING CELL PASSED is an engine that landed its port: retire its line in gen_typing_env.py's PENDING table"
@@ -3453,14 +3459,16 @@ echo "[114] no execution: a scan runs nothing from the tree — no build script,
 P114_OK=0
 (
   export CANDOR_SCAN_BIN="$SCAN" CANDOR_QUERY_BIN="$QUERY"
-  [ -n "$SW_PRESENT" ] && export CANDOR_SWIFT="$SW_DIR"
+  # part.sh slices omit the swift detection block, so SW_PRESENT may be unset here: look for the tree directly
+  SW_DIR="${SW_DIR:-${CANDOR_SWIFT:-$HERE/../../candor-swift}}"
+  { [ -n "${SW_PRESENT:-}" ] || [ -f "$SW_DIR/Package.swift" ]; } && export CANDOR_SWIFT="$SW_DIR"
   python3 "$HERE/gen_typing_env.py" --part 114
 ) || { P114_OK=1; rc=1; }
 [ "$P114_OK" = 0 ] || echo "  -> DIVERGE — a FAIL on g_rs_buildrs or g_sw_whole is a scan that EXECUTED tree code; on g_rs_live or g_sw_live the trap is not live and the cells beside it are VACUOUS; a PENDING CELL PASSED is an engine that landed its port: retire its line in gen_typing_env.py's PENDING table"
 echo "PART 114 — no execution: a scan runs no build script and no manifest from the tree (SPEC §2.3 ⟨0.45⟩ DRAFT)"
 # ENGINES: rust swift; java: GAP — its only compile is the ⟨0.32⟩ peek derivation, whose live trap is an annotation-processor jar under the scanned root, not written yet; ts: GAP — no route to a TypeScript-plugin or package-script trap exists today, and a trap with no route is decoration
 # CONTROLS: g_rs_live g_sw_live — each runs the real build tool over a fresh copy of the trap (cargo build, swift package dump-package) and requires the trap to fire, so a cell reading not-executed is shown able to read executed
-# NOTE: g_sw_target is SCORED since 2026-11-29. It was a real violation (SOUNDNESS R2065): candor-swift 0.44.0 `--target` ran `swift package dump-package` (9s vs 0s on the release build), which executes the scanned manifest. candor-swift 671ab0f closed it (trap 0.0s vs plain 0.0s on the debug build of main), so the PENDING line is retired. `conformance/part.sh 114` does not run the swift cells (its slice omits the swift detection block, so SW_PRESENT is unset); run `CANDOR_SWIFT=<tree> python3 conformance/gen_typing_env.py --part 114` to measure them. MEASURED 2026-11-29: every cell passes, 0 PENDING.
+# NOTE: g_sw_target is SCORED since 2026-11-29. It was a real violation (SOUNDNESS R2065): candor-swift 0.44.0 `--target` ran `swift package dump-package` (9s vs 0s on the release build), which executes the scanned manifest. candor-swift 671ab0f closed it (trap 0.0s vs plain 0.0s on the debug build of main), so the PENDING line is retired. `conformance/part.sh 114` runs the swift cells too: the PART looks for the swift tree itself (CANDOR_SWIFT or ../../candor-swift) when SW_PRESENT is unset. MEASURED 2026-11-29: every cell passes, 0 PENDING.
 # CALIBRATED: CANDOR_PROBE_FAULT=1 writes the build.rs sentinel after candor-scan returns and scans g_sw_whole through `--target` (the route that executes), so g_rs_buildrs and g_sw_whole go red (measured: 2 cells, exit 1). Registered in probe_check.py (java arm, which exercises the H half only).
 
 # ====================================================================================================

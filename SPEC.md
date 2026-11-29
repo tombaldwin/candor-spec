@@ -1691,6 +1691,11 @@ already carry.
   declaration puts that choice with the operator, where a wrong version is a wrong declaration in the
   same class as a wrong `net-partner` list, rather than something the engine silently picked.
 
+  ⟨0.45⟩ *Forward pointer.* §2.3 ⟨0.45⟩ DRAFT records the owner ruling of 2026-11-28 that a compile a
+  compiler-typed producer plans from the project's manifest and lock may license a removal in principle. The
+  conditions are not yet written, so nothing here is amended: this sentence still binds the derivation it governs,
+  and the exception, when written, will stand beside it.
+
   ⟨0.42⟩ *One reading of the tree's own lockfile is permitted, and it is not a derivation:* §2's
   `dependencySources` lets an engine type an UNCHAINED dependency's value from the source the lockfile pins,
   on the condition that the reading may only ADD, and records every source read. Restricted that way, a
@@ -2826,13 +2831,15 @@ dependency moved 9 index occurrences with no diagnostic.
   the OPERATOR named this configuration (S-C) and the producer did not choose it. Two elements are two
   configurations compiled and unioned (§4 ⟨0.38⟩).
 - `mode` is OPTIONAL, and its only value is `serve`. It is present when a resident session answered (a long-lived
-  server that serves an edit loop) and absent when every answer came from a cold run. It is part of the
-  environment: a serve baseline is not a cold baseline, and the guard below treats the two as different.
+  server that serves an edit loop) and absent when every answer came from a cold run. A resident session's report MUST be
+  byte-identical to a cold run's over the same tree under the same `typedBy`, apart from this member. `mode` is
+  informative: the baseline guard below does not treat it as a differing member. An engine that cannot show
+  serve equal to cold MUST NOT offer serve answers to a gate.
 - `plan` is the sorted set of ways the compile plan was obtained:
   - `none`: there was no build description (single files, a flat directory);
   - `declared`: a build description read as literal data;
   - `evaluated`: a build description read through an evaluator with S-G's four properties;
-  - `operator`: the operator supplied the plan.
+  - `operator`: the operator supplied the plan or any input to it, environment values included.
 - `environment` holds the variables the plan was evaluated under. Under S-G it is `{}` unless the operator
   supplied values.
 - `dependencies` has one element per dependency package the typer compiled against, ordered by `package` in code
@@ -2920,7 +2927,8 @@ The rules:
   - `typer-failed`: the typer crashed or timed out on the unit;
   - `build-description-unsupported`: the build description is outside the evaluator's subset (S-G, property 4);
   - `dependency-unpinned`: an imported dependency has no pin in a lock (S-A);
-  - `dependency-unfetchable`: the dependency is pinned and could not be fetched under S-G's fetch rule.
+  - `dependency-unfetchable`: the dependency is pinned and could not be fetched under S-G's fetch rule;
+  - `dependency-mismatched`: a source is present but at a revision other than the pin (S-A).
 
   The set of reserved causes is closed by an additive amendment once the first engine to port this rung freezes
   its own enumeration. No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`.
@@ -2936,7 +2944,7 @@ its union answer or is disclosed at the site, and is never dropped.
 - ⟨0.45⟩ **A PRODUCER MAY ANSWER FOR ONE CONFIGURATION IN PLACE OF A ⟨0.38⟩ UNION ONLY WHEN THE OPERATOR DECLARED
   THAT CONFIGURATION.** The declaration is an operator input of §2 ⟨0.32⟩'s kind: the choice sits with the
   operator, where a wrong declaration is a wrong declaration, in the class of a wrong `net-partner` list, and not
-  something the engine picked. It is honoured only from the operator (S-G, third rule), so a declaration found in
+  something the engine picked. It is honoured only from the operator's channels (S-G, third rule), so a declaration found in
   the tree is IGNORED and the human channel says so. The producer records it as an element of
   `typedBy.configurations` with `"declared": true`, and lists `single-configuration` in S-E's `accepted`.
 - ⟨0.45⟩ **A DECLARATION NARROWS ONLY THE CONDITIONS IT NAMES.** A bound atom the declaration does not fix keeps
@@ -2988,10 +2996,14 @@ is the same on both sides whatever either one spells.
   ANSWERED.** It is the mechanism of the disclosure window the 2026-11-28 ruling opens: while a producer keeps its
   own resolver beside the typer, the producer discloses every failure of the typer at the granularity of the
   failure and carries the resolver's rows (S-F), and a user who wants the old verdict signs for it. It is
-  honoured only from the operator and found in the tree it is IGNORED (S-G, third rule). Without it, a typer
+  honoured only from the operator's channels (S-G, third rule) and found anywhere in the tree it is IGNORED. Without it, a typer
   failure yields S-F `untyped` entries and the verdict is INCOMPLETE. With it, the producer reports the
   resolver's readings for the files it could not type WITHOUT the `untyped` entries for that cause, and records the
-  declaration in `accepted`.
+  declaration in `accepted`. Acceptance covers every `untyped:<cause>` and every per-site failure of the typer: the
+  report is the frozen resolver's report for everything the typer did not answer, plus the typer's add-only answers
+  for what it did, and no typer failure is disclosed as such while the declaration stands. This clause's
+  soundness rests on S-A's add-only status. The removal-conditions clause MUST restate how acceptance composes with a
+  licensed removal.
 - ⟨0.45⟩ `"accepted": [ "<declaration>", … ]` is an ENVELOPE-level key, beside `analyzed`: **THE OPERATOR
   DECLARATIONS THAT SHAPED THIS REPORT'S ANSWERS.** The values are `syntactic` (this section) and
   `single-configuration` (S-C). The array is sorted by code point, has no duplicates, and is OMITTED when empty,
@@ -3003,7 +3015,15 @@ is the same on both sides whatever either one spells.
   recorded in `accepted` is the disclosure `switches` exists to force, in a key every reader sees. Refusing every
   gate over it would produce the same exit 2 that the missing declaration produces, and the declaration would do
   nothing. A reader MUST tolerate the key (§2), and a verdict it produces is the verdict it would produce without
-  it. A consumer SHOULD repeat the declarations in the human channel.
+  it.
+- ⟨0.45⟩ **A VERDICT ECHOES `accepted`, AND A CONSUMER OF A PRODUCER THAT CARRIES IT DISCLOSES THE PRODUCER.** A
+  gate's verdict document echoes `accepted` verbatim as an additive key, byte-equal between routes, with the exit
+  untouched. A consumer that joins a row of a producer whose report carries `accepted` gains, in its verdict and
+  report, the §3.4(d) shape `"acceptedDependencies": [ { "package": "<name>", "accepted": [ … ] }, … ]`, ordered by
+  `package`, omitted when empty, exit untouched. (Implementation is T3.) The two declarations are treated
+  differently for a reason. A declared configuration can read 1→0 against the ⟨0.38⟩ union a consumer would
+  otherwise join, so S-C requires the per-join `invisible`. An accepted syntactic answer cannot, because S-A keeps a
+  typed producer add-only, so the advisory shape is enough.
 - ⟨0.45⟩ **A BASELINE GUARD TREATS `accepted` AS PART OF THE TYPING ENVIRONMENT.** A baseline recorded under one
   set of declarations is invalid input to a run under another, and a present key and an absent one differ.
 
@@ -3047,7 +3067,8 @@ is the same on both sides whatever either one spells.
   Toolchain and SDK code runs as the toolchain does: the compiler, and the macro plugins the toolchain or SDK
   ships. `cargo metadata` is also toolchain code, and it is the one toolchain binary that READS build descriptions:
   it reads the manifests and the lock as data and runs no build script, no procedural macro and no tree-chosen
-  binary. It runs under this section's other rules: the tree's cargo configuration reaches it only through the
+  binary. It runs in a mode that neither resolves nor writes a lock (`--frozen`, or `--locked --offline`). On a
+  tree without a lock it refuses, and the tree is S-A's lockless case, never a resolution. It runs under this section's other rules: the tree's cargo configuration reaches it only through the
   third rule's allowlist, and it fetches only as the last rule permits. Facts a typer's loader asks the toolchain
   for (rust-analyzer's load runs the sysroot's `rustc --print …`) are toolchain code too. The acceptance for them is
   an exec audit against an enumerated set of allowed binaries, not a count of markers. A source that only execution could produce is disclosed at each use and never synthesized: a third-party
@@ -3056,7 +3077,7 @@ is the same on both sides whatever either one spells.
   users as one. *Measured 2026-11-28 by the spec lane, and the reason this is written as a MUST: candor-swift
   0.44.0 executes a scanned package's manifest through `swift package dump-package` when `--target` is given and a
   version-specific `Package@swift-*.swift` exists. A trap manifest that sleeps 8 seconds added 9 seconds to that
-  scan. Without the versioned file the same scan took under one. PART 114 carries the case as PENDING.*
+  scan. Without the versioned file the same scan took under one. PART 114 carries the case, scored since candor-swift 671ab0f closed it (R2065).*
 - ⟨0.45⟩ **EVERY LOADABLE ON A COMMAND LINE THE ENGINE BUILDS MUST RESOLVE INSIDE THE TOOLCHAIN OR SDK.** This
   covers a plugin search path, a plugin library or executable, and a frontend load flag. A loadable that resolves
   anywhere else, and in particular one the tree's build description names, refuses the module. The engine builds
@@ -3069,11 +3090,12 @@ is the same on both sides whatever either one spells.
     wrapper, runner or credential provider that a tree configuration names;
   - a configuration atom the tree sets, to the extent that it would select an arm instead of being bound (S-A);
   - an index or store path that the typer's answers are read from;
-  - S-E's `accept syntactic`, once it exists.
+  - S-E's `accept syntactic`, and S-C's declared configuration.
 
-  Such a setting is honoured only from the operator: the command line, the invoking environment, or a user-level
-  configuration outside the tree. Found in the tree's `.candor/config` or in any other tree file, it is IGNORED,
-  and the human channel says so. A tree file that names a toolchain may be read as data and the difference
+  Such a setting is honoured only from the operator, through one of two channels: the command line, or a
+  configuration file OUTSIDE the scanned root that the operator named (`CANDOR_CONFIG`, `--config`). A file reached
+  by §3.4's target-anchored discovery is the tree's, and so is any file inside the scanned root, whichever route
+  named it. Found there, such a setting is IGNORED and the human channel says so. A tree file that names a toolchain may be read as data and the difference
   reported. §3.4's `.candor/config` travels with the code by design, which is exactly why it cannot carry these.
 - ⟨0.45⟩ **A BUILD DESCRIPTION WRITTEN AS CODE IS READ ONLY BY AN EVALUATOR WITH FOUR PROPERTIES.** An engine MAY
   derive a plan by evaluating a build description that is source code (`Package.swift`). With all four properties
@@ -3093,7 +3115,8 @@ is the same on both sides whatever either one spells.
      package root or an admitted dependency checkout, with symlinks followed. Every flag passes an allowlist that
      admits no loadable. Anything else is dropped and disclosed, or it refuses.
   4. **The evaluator MUST refuse rather than approximate.** A construct outside the subset makes the package's
-     modules S-F `untyped`, with the construct as the reason. It never yields a partial plan.
+     modules S-F `untyped` with cause `build-description-unsupported`, and the construct is named in the human
+     channel. It never yields a partial plan.
 - ⟨0.45⟩ **DEPENDENCY SOURCES ARE FETCHED ANONYMOUSLY, AT THE PINNED REVISION, OR NOT AT ALL.** An engine that
   fetches a source whose location the tree names MUST meet all of the following:
   - it fetches only the revision the tree's lock pins, and verifies it;
@@ -5536,7 +5559,10 @@ needs a shape for the same reason: *a MUST with no shape is an invitation to div
   the run reads. A variable that changes HOW the engine reasons about the same inputs (a kill switch for a closed
   defect, an opt-in mode, a measurement arm) is in scope. A read that only writes to stderr is out of scope, because
   no report or verdict can depend on it. A name pattern cannot define the class: the family's own switches end in
-  `_OFF`, `_PRE`, `_SEED` and `_NO_NARROW`, and one has no suffix at all (`CANDOR_R1565=0`).
+  `_OFF`, `_PRE`, `_SEED` and `_NO_NARROW`, and one has no suffix at all (`CANDOR_R1565=0`). ⟨0.45⟩ An operator
+  DECLARATION whose full content the report records under its own key (`netPartners` ⟨0.31⟩, `accepted` ⟨0.45⟩) is
+  configuration, not a switch: the report says exactly what was declared, which is what `switches` exists to force
+  and cannot.
 - **THE CLASS BINDS THE EFFECT, NOT THE CHANNEL.** ⟨0.42⟩ (SOUNDNESS R1645). The definition above is by effect, and a
   list of CHANNELS fails the way a list of names does: a channel the clause did not name is the silent one. MEASURED on
   candor-java 0.41.3, released: `-Dcandor.r1078=off` takes one input from 2,882 functions to 2,889 and
