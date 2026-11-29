@@ -3381,7 +3381,8 @@ echo "PART 110 — a call answered by a chained row and a curated entry carries 
 #
 # A producer whose bindings come from an external typer records the environment they are true relative to; a syntactic
 # producer emits no `typedBy`; every reader ignores the key. H arm four-way (a_tol); S arm on each engine's own report
-# (a_absent on rust/java/swift, a_emit PENDING on ts, which asks the TypeScript checker).
+# (a_absent on rust/java/swift, a_emit PENDING on rust and swift until their typer arms land). candor-ts and candor-java are
+# not bound by ⟨0.45⟩ (SPEC §2.3 "who this rung binds"), so neither has an a_emit cell; a_acc is the `accepted` tolerance cell.
 [ -f "$HERE/gen_typing_env.py" ] || { echo "FAIL: gen_typing_env.py is missing"; exit 2; }
 echo
 echo "[111] the typing environment: every reader ignores \`typedBy\`, a syntactic producer emits none, a typed producer records it"
@@ -3396,8 +3397,8 @@ P111_OK=0
 echo "PART 111 — the typing environment, typedBy: readers ignore it, syntactic producers omit it, typed producers record it (SPEC §2.3 ⟨0.45⟩ DRAFT)"
 # ENGINES: rust java ts swift
 # CONTROLS: a_tol — the plain report beside the keyed one is the exit-1 control every gate must fire on, so the keyed cell cannot pass by reading nothing
-# NOTE: a_emit on ts is PENDING (S-A binds candor-ts because it asks the TypeScript checker; narrow the external-typer definition if that is not wanted). candor-swift's compiler mode does not exist yet, so its typed-producer cell is written when T1a/T2a land. MEASURED 2026-11-28 against the engine mains (candor-rust, candor-java, candor-ts and candor-swift clean trees, candor-swift 49db31c debug build): every SCORED cell passes on all four; 2 PENDING.
-# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, d_tol, f_untyped and f_viol go red on every engine (measured on java: 4 cells, exit 1). Registered in probe_check.py (java arm).
+# NOTE: a_emit is PENDING on rust (lane typer-t1-rust) and swift (lane typer-t1a-swift): each fills TYPED_ARM in gen_typing_env.py with the environment that turns its typer arm on, the cell then runs, passes, and the PENDING line is retired. The baseline-guard rule (a differing `typedBy`/`accepted` refuses a baseline) has no cell yet: no engine emits the key, so it is a GAP until the first typed producer (T3). MEASURED 2026-11-29 against the engine mains (clean trees; candor-swift main with 671ab0f): every SCORED cell passes on all four; 2 PENDING.
+# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, a_acc, d_tol, f_untyped, f_cause and f_viol go red on every engine (measured on java 2026-11-29: 6 cells, exit 1). Registered in probe_check.py (java arm).
 
 # PART 112 — COMPILER IDENTITY ON THE WIRE, `usr` (S-D), SPEC §2.3 ⟨0.45⟩ DRAFT. [TIER 1]
 #
@@ -3417,8 +3418,8 @@ P112_OK=0
 echo "PART 112 — compiler identity, usr: readers ignore it, untyped producers publish none (SPEC §2.3 ⟨0.45⟩ DRAFT)"
 # ENGINES: rust java ts swift
 # CONTROLS: d_tol — the plain report beside the keyed one is the exit-1 control, as in PART 111
-# NOTE: the union-join rule (a usr join only adds) and key stability under usr adoption need a producer that publishes usr and a chained consumer that reads it; no engine has either, so those cells are a GAP until the T6 lane, which also needs a swift dead-join judge. ts is H-only here: it has a typer, so S-D permits it identities. MEASURED 2026-11-28 against the engine mains (candor-rust, candor-java, candor-ts and candor-swift clean trees, candor-swift 49db31c debug build): every SCORED cell passes on all four; 2 PENDING.
-# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, d_tol, f_untyped and f_viol go red on every engine (measured on java: 4 cells, exit 1). Registered in probe_check.py (java arm).
+# NOTE: the union-join rule (a usr join only adds) and key stability under usr adoption need a producer that publishes usr and a chained consumer that reads it; no engine has either, so those cells are a GAP until the T6 lane, which also needs a swift dead-join judge. ts is H-only here (not bound by ⟨0.45⟩). MEASURED 2026-11-29 against the engine mains: every SCORED cell passes on all four; 2 PENDING (both PART 111 a_emit).
+# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, a_acc, d_tol, f_untyped, f_cause and f_viol go red on every engine (measured on java 2026-11-29: 6 cells, exit 1). Registered in probe_check.py (java arm).
 
 # PART 113 — A FILE READ BUT NOT TYPED, `untyped` (S-F), SPEC §2.3 ⟨0.45⟩ DRAFT. [TIER 1]
 #
@@ -3438,8 +3439,8 @@ P113_OK=0
 echo "PART 113 — untyped files: fail closed on the entry, violation dominates, reason opaque (SPEC §2.3 ⟨0.45⟩ DRAFT)"
 # ENGINES: rust java ts swift
 # CONTROLS: f_ctl — the same report without the entry exits 0, so f_untyped's exit 2 is shown to come from the entry
-# NOTE: the producer half (emitting the entry, no isolated pure node for an untyped unit) and the chained-consumer half (a join into an untyped file also discloses) need a compiler-typed producer; GAP until T1b/T3. MEASURED 2026-11-28 against the engine mains (candor-rust, candor-java, candor-ts and candor-swift clean trees, candor-swift 49db31c debug build): every SCORED cell passes on all four; 2 PENDING.
-# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, d_tol, f_untyped and f_viol go red on every engine (measured on java: 4 cells, exit 1). Registered in probe_check.py (java arm).
+# NOTE: f_cause pins S-B (an unknown cause gates as `untyped` does). The producer half (emitting the entry, no isolated pure node for an untyped unit), the chained-consumer half (a join into an untyped file, or into a producer's declared configuration, also discloses `invisible`) and S-E's `accept syntactic` (INCOMPLETE without it, `accepted` with it) need a compiler-typed producer; GAP until T1/T1a/T3. MEASURED 2026-11-29 against the engine mains: every SCORED cell passes on all four.
+# CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports carrying a new key and drops the untyped entry, so a_tol, a_acc, d_tol, f_untyped, f_cause and f_viol go red on every engine (measured on java 2026-11-29: 6 cells, exit 1). Registered in probe_check.py (java arm).
 
 # PART 114 — THE NO-EXECUTION INVARIANT (S-G), SPEC §2.3 ⟨0.45⟩ DRAFT. [TIER 1]
 #
@@ -3459,7 +3460,7 @@ P114_OK=0
 echo "PART 114 — no execution: a scan runs no build script and no manifest from the tree (SPEC §2.3 ⟨0.45⟩ DRAFT)"
 # ENGINES: rust swift; java: GAP — its only compile is the ⟨0.32⟩ peek derivation, whose live trap is an annotation-processor jar under the scanned root, not written yet; ts: GAP — no route to a TypeScript-plugin or package-script trap exists today, and a trap with no route is decoration
 # CONTROLS: g_rs_live g_sw_live — each runs the real build tool over a fresh copy of the trap (cargo build, swift package dump-package) and requires the trap to fire, so a cell reading not-executed is shown able to read executed
-# NOTE: g_sw_target is PENDING and is a real violation: candor-swift `--target` runs `swift package dump-package` (main.swift dumpSwiftPackageJSON) when a version-specific manifest exists, which executes the scanned manifest (trap 6.8s vs plain 0.7s on 49db31c; 9s vs 0s on the 0.44.0 release build). No SOUNDNESS row is filed; the coordinator assigns one and moves the line to XFAIL. MEASURED 2026-11-28 against the engine mains (candor-rust, candor-java, candor-ts and candor-swift clean trees, candor-swift 49db31c debug build): every SCORED cell passes on all four; 2 PENDING.
+# NOTE: g_sw_target is SCORED since 2026-11-29. It was a real violation (SOUNDNESS R2065): candor-swift 0.44.0 `--target` ran `swift package dump-package` (9s vs 0s on the release build), which executes the scanned manifest. candor-swift 671ab0f closed it (trap 0.0s vs plain 0.0s on the debug build of main), so the PENDING line is retired. `conformance/part.sh 114` does not run the swift cells (its slice omits the swift detection block, so SW_PRESENT is unset); run `CANDOR_SWIFT=<tree> python3 conformance/gen_typing_env.py --part 114` to measure them. MEASURED 2026-11-29: every cell passes, 0 PENDING.
 # CALIBRATED: CANDOR_PROBE_FAULT=1 writes the build.rs sentinel after candor-scan returns and scans g_sw_whole through `--target` (the route that executes), so g_rs_buildrs and g_sw_whole go red (measured: 2 cells, exit 1). Registered in probe_check.py (java arm, which exercises the H half only).
 
 # ====================================================================================================

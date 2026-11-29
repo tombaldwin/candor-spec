@@ -729,6 +729,24 @@
    "status": "pre-ledger"
   },
   {
+   "sha": "9e444a5ee0ae983b",
+   "at": "2.3 ⟨0.45⟩ DRAFT — compiler-typed producers: the",
+   "excerpt": "**THIS SECTION IS A DRAFT AND BINDS NO ENGINE THAT DECLARES `0.44`.** The declared version above is unchanged ",
+   "unenforced": "the draft's STATUS and scope (which clauses are drafted, what the 2026-11-28 rulings settle, what stays undrafted); nothing for a row to execute. Its 'PARTs 111–114 pin them' resolves in run.sh, and its PENDING-passing-fails sentence is gen_typing_env.py's own loop"
+  },
+  {
+   "sha": "4b18571f1685a174",
+   "at": "2.3 ⟨0.45⟩ DRAFT — compiler-typed producers: the",
+   "excerpt": "**WHO THIS RUNG BINDS.** ⟨0.45⟩ binds a producer that INVOKES an external typer over a compile plan it derived",
+   "part": "PART 111 (the scope decides who is bound: a_absent on rust/java/swift is scored; candor-ts and candor-java have NO a_emit cell by design, and a_emit on rust and swift is PENDING on lanes typer-t1-rust and typer-t1a-swift)"
+  },
+  {
+   "sha": "8b9f8ced619a3861",
+   "at": "2.3 ⟨0.45⟩ DRAFT — compiler-typed producers: the",
+   "excerpt": "**An EXTERNAL TYPER is a compiler or type checker the engine invokes to learn which declaration a reference bi",
+   "part": "PART 111 (the definition decides who is bound: a_absent on rust/java/swift — syntactic or bytecode producers emit no typedBy, scored; a_emit on rust and swift PENDING until their typer arms land; candor-ts is not bound by ⟨0.45⟩)"
+  },
+  {
    "sha": "ffaf2ed4088e32cd",
    "at": "3. Modes",
    "excerpt": "- **risk** (optional, **heuristic**): flag an effect whose argument derives from a function parameter (e.g. `f",
@@ -4202,34 +4220,28 @@
    "unenforced": "a SCOPE limit, not an obligation: it says when the union does NOT apply. Measured by hand on candor-swift 7215b50 (R1815 lane, 2026-11-17): a dependency's own `NSLog(String)` called with only that dependency imported reads [Fs] chained (the shadow resolved to the dependency's body) and [Log] unchained. A conformance cell would pin name resolution, which is §2 rule 1's question"
   },
   {
-   "sha": "06adf80f1e125aaf",
-   "at": "2.3 ⟨0.45⟩ DRAFT — compiler-typed producers: the",
-   "excerpt": "**THIS SECTION IS A DRAFT AND BINDS NO ENGINE THAT DECLARES `0.44`.** The declared version above is unchanged ",
-   "unenforced": "the draft's STATUS and scope (what binds whom, which clauses wait on rulings); nothing for a row to execute. Its 'PARTs 111–114 pin them' resolves in run.sh, and its PENDING-passing-fails sentence is gen_typing_env.py's own loop"
-  },
-  {
-   "sha": "4d658579da5fbb5d",
-   "at": "2.3 ⟨0.45⟩ DRAFT — compiler-typed producers: the",
-   "excerpt": "**An EXTERNAL TYPER is a compiler or type checker the engine invokes to learn which declaration a reference bi",
-   "part": "PART 111 (the definition decides who is bound: a_absent on rust/java/swift — syntactic or bytecode producers emit no typedBy, scored; a_emit on ts PENDING because candor-ts asks the TypeScript checker)"
-  },
-  {
    "sha": "929c24ec6e72e495",
    "at": "S-A — the typing environment, `typedBy`",
    "excerpt": "⟨0.45⟩ `\"typedBy\"` is an ENVELOPE-level key: **THE ENVIRONMENT THAT A COMPILER-TYPED BINDING IS TRUE RELATIVE ",
    "part": "PART 111 (a_tol: every reader ignores a full typedBy carrying an unknown future member, four-way; the producer shape is a_emit, PENDING on ts)"
   },
   {
-   "sha": "4a8cd256553b1119",
+   "sha": "f96f1ebdb54e3ac8",
    "at": "S-A — the typing environment, `typedBy`",
-   "excerpt": "- ⟨0.45⟩ **`typedBy` IS PRESENT IFF AN EXTERNAL TYPER ANSWERED A BINDING THIS REPORT RELIES ON.** A producer t",
-   "part": "PART 111 (a_absent: no typedBy over answers no typer gave, scored on rust/java/swift; a_emit: every required member present, PENDING on ts)"
+   "excerpt": "- ⟨0.45⟩ **`typedBy` IS PRESENT IFF AN EXTERNAL TYPER ANSWERED A BINDING THIS REPORT RELIES ON.** This binds a",
+   "part": "PART 111 (a_absent: no typedBy over answers no typer gave, scored on rust/java/swift; a_emit: one envelope typedBy with every required member, PENDING on rust and swift)"
   },
   {
-   "sha": "bf8f23713d26ab22",
+   "sha": "43ca01e4140a6ab3",
    "at": "S-A — the typing environment, `typedBy`",
    "excerpt": "- ⟨0.45⟩ **AN ABSENT `typedBy` CLAIMS NOTHING ABOUT HOW A REPORT WAS TYPED.** Absence is neither \"syntactic\" n",
-   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no engine READS typedBy, so no verdict can yet depend on its absence; the cell is written with the first reader (the S-A baseline guard)"
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no engine READS typedBy, so no verdict can yet depend on its absence; the cell is written with the first reader (the S-A baseline guard, T3). `accepted` now carries the marking of an accepted syntactic answer"
+  },
+  {
+   "sha": "cc14b1a32123d8ae",
+   "at": "S-A — the typing environment, `typedBy`",
+   "excerpt": "- ⟨0.45⟩ **`typedBy` IS ONE OBJECT PER REPORT, NEVER A MARK ON A UNIT, AND NO VALUE OF IT SAYS \"SYNTACTIC\".** ",
+   "part": "PART 111 (a_emit's shape check, typed_shape_problems: ONE envelope object, no per-unit mark, no value saying syntactic; PENDING on rust (typer-t1-rust) and swift (typer-t1a-swift) until their typer arms are wired)"
   },
   {
    "sha": "45a7d245e942d5cd",
@@ -4238,10 +4250,10 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no producer emits typedBy; the cell (a variable set around the scan must not appear in `environment`) is written when the first producer ports"
   },
   {
-   "sha": "9492f02395e96358",
+   "sha": "cb36db262e7d76e8",
    "at": "S-A — the typing environment, `typedBy`",
    "excerpt": "- ⟨0.45⟩ **A DEPENDENCY WHOSE SOURCE DOES NOT MATCH ITS PIN IS NOT COMPILED AGAINST.** The typer compiles agai",
-   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no compiler-typed producer exists; the swift design's T1a seeds a stale checkout and an unpinned dependency, and those seeds are this clause's cells"
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no compiler-typed producer exists; the swift design's T1a seeds a stale checkout, an unpinned dependency and a lockless package, the rust design's T1 seeds a lockless crate, and those seeds are this clause's cells (including: no `swift package resolve`, `cargo generate-lockfile` or `cargo update` is run by the producer)"
   },
   {
    "sha": "2c34c1b78a18ef05",
@@ -4256,10 +4268,40 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no baseline guard reads typedBy; the cell is a baseline with an injected differing typedBy, which must exit 2 naming the member — not written in this draft. NON-ADDITIVE once ported"
   },
   {
-   "sha": "db1fe0a412375f50",
+   "sha": "dbc939a48e4b8a46",
    "at": "S-A — the typing environment, `typedBy`",
-   "excerpt": "- ⟨0.45⟩ **A TYPER PLANNED FROM THE TREE'S OWN BUILD DESCRIPTION MAY ONLY ADD UNTIL THE OWNER RULES OTHERWISE.",
-   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: needs a typer mode to compare against (PART 108 `mono`'s shape: every surface with the typer off ⊆ with it on). The clause is also the draft's answer to an OPEN owner question (may a tree-planned typer license a removal?), so it may change"
+   "excerpt": "- ⟨0.45⟩ **A COMPILE PLANNED FROM THE PROJECT'S OWN MANIFEST AND LOCK MAY LICENSE A REMOVAL IN PRINCIPLE, AND ",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: needs a typer mode to compare against (PART 108 `mono`'s shape: every surface with the typer off ⊆ with it on), which T1/T1a provide. The clause records the 2026-11-28 owner ruling: it settles a principle and licenses no removal, so its enforceable content is the add-only status, whose cell is that monotonicity row"
+  },
+  {
+   "sha": "7ae369ea6f5c3711",
+   "at": "S-A — the typing environment, `typedBy`",
+   "excerpt": "- WHAT IT WITHHOLDS. This section licenses no removal. The conditions are a later clause's to state. The desig",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: the sentence states what the ruling leaves for a later clause and carries the add-only MUST; its cell is the same typer-off ⊆ typer-on monotonicity row as the paragraph above, written with the first typed producer"
+  },
+  {
+   "sha": "c70b2ab1d51f836f",
+   "at": "S-B — the reason an `untyped` entry gives",
+   "excerpt": "- ⟨0.45⟩ **THE REASON OF AN `untyped` ENTRY IS `untyped` OR `untyped:<cause>`, AND `<cause>` IS A LOWERCASE KE",
+   "part": "PART 113 (f_cause: an `untyped:<cause no engine knows>` entry gates four-way exactly as `untyped` does and is echoed verbatim; the producer half — minting only kebab-case tokens with no free text — needs a typed producer, GAP until T1/T1a)"
+  },
+  {
+   "sha": "96f63309f7e3f230",
+   "at": "S-C — one declared configuration (the first half",
+   "excerpt": "- ⟨0.45⟩ **A PRODUCER MAY ANSWER FOR ONE CONFIGURATION IN PLACE OF A ⟨0.38⟩ UNION ONLY WHEN THE OPERATOR DECLA",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no producer can take an operator declaration yet; the cells are T1's rust and T1a's swift single-target seeds (declared configuration honoured from the command line, ignored from `.candor/config`, `declared: true` and `accepted` recorded)"
+  },
+  {
+   "sha": "a66907bd549d0237",
+   "at": "S-C — one declared configuration (the first half",
+   "excerpt": "- ⟨0.45⟩ **A DECLARATION NARROWS ONLY THE CONDITIONS IT NAMES.** A bound atom the declaration does not fix kee",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: needs a producer with a bound atom the declaration does not fix; the cell is a two-atom fixture in which declaring one atom keeps the other's arms unioned (T1/T1a)"
+  },
+  {
+   "sha": "db2174ac787c25ed",
+   "at": "S-C — one declared configuration (the first half",
+   "excerpt": "- ⟨0.45⟩ **A REPORT ANSWERED UNDER A DECLARED CONFIGURATION IS NOT READ AS A UNION BY A CHAINED CONSUMER.** Ho",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: needs a producer that emits a declared configuration and a chained consumer that reads it; the cell is that chained arm, with PART 110's live-join proof first (T3, after bin/corpus-chained-judge.py shows the join live)"
   },
   {
    "sha": "ea7222aa1e234252",
@@ -4298,10 +4340,34 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: a prohibition on respelling dispatchesOn when identities arrive; PART 92 pins today's dispatchesOn keys, and the identity form of dispatchesOn is not drafted"
   },
   {
-   "sha": "cb17f1391d12a411",
+   "sha": "379fdfaeead42fd7",
+   "at": "S-E — `accept syntactic`, and the `accepted` key",
+   "excerpt": "- ⟨0.45⟩ **`accept syntactic` IS AN OPERATOR DECLARATION THAT A SYNTACTIC ANSWER IS ACCEPTED WHERE NO TYPER AN",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no producer has a typer to fail, so no engine can yet sign for a syntactic answer; the cells are T1/T1a's typer-unavailable seed run with and without the declaration (INCOMPLETE and `untyped` entries without it, `accepted` and none with it, and ignored in a tree file)"
+  },
+  {
+   "sha": "bfa5a3fba4c1b79c",
+   "at": "S-E — `accept syntactic`, and the `accepted` key",
+   "excerpt": "- ⟨0.45⟩ `\"accepted\": [ \"<declaration>\", … ]` is an ENVELOPE-level key, beside `analyzed`: **THE OPERATOR DECL",
+   "part": "PART 111 (a_acc: a report carrying `accepted` gates four-way exactly as without it; the producer half — listing only declared values, omitted when empty — needs a producer that accepts a declaration, GAP until T1/T1a)"
+  },
+  {
+   "sha": "98bca00b18ddef41",
+   "at": "S-E — `accept syntactic`, and the `accepted` key",
+   "excerpt": "- ⟨0.45⟩ **`accepted` IS NOT A §3.4 SWITCH, AND NO GATE REFUSES ON IT.** §3.4 makes a gate over a report carry",
+   "part": "PART 111 (a_acc: no gate refuses on the key, four-way, with its plain control exiting 1; a_acc goes red under CANDOR_PROBE_FAULT)"
+  },
+  {
+   "sha": "1d5eff86d0838038",
+   "at": "S-E — `accept syntactic`, and the `accepted` key",
+   "excerpt": "- ⟨0.45⟩ **A BASELINE GUARD TREATS `accepted` AS PART OF THE TYPING ENVIRONMENT.** A baseline recorded under o",
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no engine emits typedBy or accepted, so there is no baseline to refuse; the cell is the S-A baseline-guard row, written with the first typed producer (T3), and it covers `accepted` beside `typedBy`"
+  },
+  {
+   "sha": "1a92003466d737fc",
    "at": "S-F — a file that was read but could not be type",
    "excerpt": "- ⟨0.45⟩ **A FILE THE ENGINE READ BUT COULD NOT TYPE IS AN `unanalyzed` ENTRY WHOSE REASON BEGINS `untyped`.**",
-   "part": "PART 113 (f_untyped: an `untyped:<cause>` entry gated four-way and echoed verbatim; the producer half — an engine emitting the entry for a file it could not type — needs a compiler-typed producer, GAP until T1b/T3)"
+   "part": "PART 113 (f_untyped: an `untyped:<cause>` entry gated four-way and echoed verbatim; the producer half — an engine emitting the entry for a file it could not type, per file where per file and per site where per site — needs a compiler-typed producer, GAP until T1/T1a/T3)"
   },
   {
    "sha": "1d9e760bf7e2caa2",
@@ -4328,10 +4394,10 @@
    "part": "PART 114 (g_rs_buildrs: candor-scan runs no build.rs, scored, beside g_rs_live which shows the trap fires under cargo build; g_sw_whole: a whole-repo candor-swift scan runs no manifest, scored; g_sw_target PENDING — candor-swift --target EXECUTES the manifest via swift package dump-package, measured; java/ts GAP with reasons in the slice)"
   },
   {
-   "sha": "69850bcb70d67fd0",
+   "sha": "5ee856987bb4a60b",
    "at": "S-G — the no-execution invariant",
    "excerpt": "Toolchain and SDK code runs as the toolchain does: the compiler, and the macro plugins the toolchain or SDK sh",
-   "unenforced": "two sentences no row can hold today: toolchain-vs-tree code needs a compiler-typed producer and a third-party-macro module (never synthesized, disclosed per use — the swift design's macro probe is the cell), and the oracle-instrument sentence binds how an instrument is OFFERED, which no conformance row observes"
+   "unenforced": "sentences no row can hold today: toolchain-vs-tree code needs a compiler-typed producer and a third-party-macro module (never synthesized, disclosed per use — the swift design's macro probe is the cell), the `cargo metadata` sentence is audited by rust T1's exec audit against an enumerated allowed set of binaries (an exec trace, not a marker count), and the oracle-instrument sentence binds how an instrument is OFFERED, which no conformance row observes"
   },
   {
    "sha": "708230b8d2bdc406",
@@ -4352,10 +4418,10 @@
    "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no engine evaluates a build description as code (candor-swift's PackageTargets.swift parses literals only; its `swift package dump-package` fallback is the PART 114 g_sw_target violation, not an evaluator); the four properties' cells are T1a's seeds"
   },
   {
-   "sha": "a85310421fe54337",
+   "sha": "f7d2e06e1f279a42",
    "at": "S-G — the no-execution invariant",
    "excerpt": "1. **The evaluator MUST have no observation primitive.** Only the description's own bindings and a fixed vocab",
-   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no evaluator exists; T1a's refuse-list seeds (ProcessInfo, FileManager, Context.packageDirectory, a manifest canImport) are the cells"
+   "unenforced": "DRAFT ⟨0.45⟩, no engine implements it: no evaluator exists; T1a's refuse-list seeds (ProcessInfo, FileManager, Context.packageDirectory) are the cells, and a manifest `canImport` is a seed that must read the TARGET SDK's answer, never the host's"
   },
   {
    "sha": "1c5a569873910d43",

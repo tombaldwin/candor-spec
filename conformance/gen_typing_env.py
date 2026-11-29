@@ -23,8 +23,12 @@ the invariant, measured below), the entry moves to `XFAIL` with the row id.
     a_absent  S, rust/java/swift: the engine's own report of a three-function fixture carries no `typedBy` — these
               producers type syntactically or read bytecode, and the clause forbids the key over answers no typer
               gave.
-    a_emit    S, ts, PENDING: candor-ts asks the TypeScript checker, so the draft binds it: its report must carry
-              `typedBy` with every required member.
+    a_acc     H, four-way: the Net report plus `accepted` (S-E) gates exactly as without it — a declaration recorded in
+              `accepted` is not a §3.4 switch and no reader refuses on it.
+    a_emit    S, rust and swift, PENDING: with the engine's typed arm on, the report carries ONE envelope `typedBy` with
+              every required member in canonical order, no per-unit mark and no `syntactic` value. The typed arm's
+              environment is wired in TYPED_ARM below by the lane that lands it (rust T1, swift T1a).
+              candor-ts and candor-java are NOT bound by ⟨0.45⟩ (SPEC §2.3, "who this rung binds"), so neither has a cell.
   PART 112  S-D `usr`
     d_tol     H, four-way: the Net report with `usr` on the row and `typedBy.identity`; same verdict as without.
     d_absent  S, rust/java/swift: no row of the engine's own report carries `usr`.
@@ -33,15 +37,19 @@ the invariant, measured below), the entry moves to `XFAIL` with the row id.
     f_untyped H, four-way: the same report plus `unanalyzed: [{path, reason: "untyped:module-refused"}]` — exit 2,
               `incomplete: true`, the entry echoed in the verdict with its reason byte-for-byte.
     f_viol    H, four-way: plus a Net row — exit 1 (a certain violation dominates, §3.3 ⟨0.24⟩).
+    f_cause   H, four-way: an `untyped:<a cause no engine knows>` entry gates exactly as `untyped` does (S-B: the verdict
+              keys on a non-empty `unanalyzed`, never on the cause).
   PART 114  S-G no execution
     g_rs_buildrs  S, rust: a crate whose build.rs writes a sentinel. candor-scan over it: no sentinel.
                   CONTROL g_rs_live: `cargo build` over a copy writes the sentinel, so the trap is live.
     g_sw_whole    S, swift: a package whose `Package.swift` and `Package@swift-5.9.swift` both sleep SLEEP seconds.
                   A whole-repo candor-swift scan is not slower than the same scan of the same package without the
                   sleep (timing is the observable because SwiftPM's macOS manifest sandbox blocks a sentinel write).
-    g_sw_target   S, swift, PENDING: the same with `--target Lib`. MEASURED 2026-11-28 on candor-swift 0.44.0
-                  (release build of 1e81824): 9 s with the trap, 0 s without — main.swift `dumpSwiftPackageJSON`
-                  runs `swift package dump-package`, which executes the manifest.
+    g_sw_target   S, swift: the same with `--target Lib`. It was PENDING and the violation was real: MEASURED 2026-11-28
+                  on candor-swift 0.44.0 (release build of 1e81824) 9 s with the trap, 0 s without, because
+                  `dumpSwiftPackageJSON` ran `swift package dump-package`, which executes the manifest (SOUNDNESS
+                  R2065). candor-swift 671ab0f closed it, and the cell passes on that tree (measured 2026-11-29 against
+                  the debug build of candor-swift main), so the PENDING line is RETIRED and the cell is SCORED.
                   CONTROL g_sw_live: `swift package dump-package` over a fresh copy takes >= SLEEP-1 s.
     java and ts have no S-G cell yet (GAP): java's only compile is the ⟨0.32⟩ peek derivation, whose live trap is an
     annotation-processor jar under the scanned root, and ts's would be a TypeScript-plugin or package-script trap;
@@ -49,7 +57,7 @@ the invariant, measured below), the entry moves to `XFAIL` with the row id.
     lane that can show its trap firing.
 
 CALIBRATED: CANDOR_PROBE_FAULT=1 strips the Net from the H reports that carry a new key and drops the `untyped`
-entry from f_untyped, so a_tol, d_tol, f_untyped and f_viol go red on every engine; it writes the build.rs sentinel
+entry from f_untyped, so a_tol, a_acc, d_tol, f_untyped, f_cause and f_viol go red on every engine; it writes the build.rs sentinel
 after candor-scan returns, so g_rs_buildrs goes red; and it scans g_sw_whole through `--target`, the route that
 executes, so g_sw_whole goes red. Registered in probe_check.py (java arm).
 """
@@ -69,7 +77,9 @@ import gen_policy_semantics as PS      # noqa: E402
 
 SPEC_CLAUSES = [
     ("§2.3 ⟨0.45⟩ S-A", "A producer MUST NOT emit the key over answers no typer gave."),
-    ("§2.3 ⟨0.45⟩ S-A", "When it does emit the key, every member above except `identity` MUST be present."),
+    ("§2.3 ⟨0.45⟩ S-A", "When it does emit the key, every member above except `identity` and `mode` MUST be present."),
+    ("§2.3 ⟨0.45⟩ S-E", "A reader MUST tolerate the key (§2), and a verdict it produces is the verdict it would produce without it."),
+    ("§2.3 ⟨0.45⟩ S-B", "its `unanalyzed`"[:0] + "No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`."),
     ("§2.3 ⟨0.45⟩ S-D", "A row that carries `usr` MUST carry the `fn` and `hash` it would carry without it"),
     ("§2.3 ⟨0.45⟩ S-F", "THE ⟨0.21⟩ VERDICT APPLIES UNCHANGED, AND A CONSUMER MUST NOT NEED THE REASON TO APPLY IT."),
     ("§2.3 ⟨0.45⟩ S-F", "A certain violation still dominates (exit 1, §3.3 ⟨0.24⟩)."),
@@ -83,13 +93,15 @@ TYPED_MEMBERS = ("typer", "target", "configurations", "plan", "environment", "de
 
 # (cell, engine) -> the DRAFT clause the cell waits on. A PASSING PENDING CELL IS A FAILURE: retire the line.
 PENDING = {
-    ("a_emit", "ts"): "S-A DRAFT — candor-ts asks the TypeScript checker and records no typing environment",
-    ("g_sw_target", "swift"): "S-G DRAFT — `--target` runs `swift package dump-package` (main.swift "
-                              "dumpSwiftPackageJSON), executing the scanned manifest; measured 2026-11-28, no row "
-                              "filed yet (coordinator assigns)",
+    ("a_emit", "rust"): "S-A DRAFT — candor-scan emits no `typedBy` until lane typer-t1-rust wires its typed arm",
+    ("a_emit", "swift"): "S-A DRAFT — candor-swift emits no `typedBy` until lane typer-t1a-swift wires its typed arm",
 }
 
-PART_OF = {"a_tol": 111, "a_absent": 111, "a_emit": 111, "d_tol": 112, "d_absent": 112,
+# engine -> the environment that turns its typer arm ON, filled by the lane that lands it. None = not wired, and the
+# a_emit cell is PENDING with that as its detail. When a lane fills it, a_emit runs, passes, and the PENDING line goes.
+TYPED_ARM = {"rust": None, "swift": None}
+
+PART_OF = {"a_tol": 111, "a_acc": 111, "a_absent": 111, "a_emit": 111, "f_cause": 113, "d_tol": 112, "d_absent": 112,
            "f_ctl": 113, "f_untyped": 113, "f_viol": 113,
            "g_rs_live": 114, "g_rs_buildrs": 114, "g_sw_live": 114, "g_sw_whole": 114, "g_sw_target": 114}
 
@@ -116,8 +128,8 @@ def base(functions, count=1):
 
 
 TYPED_BY = {"typer": "swift-frontend 6.4.2", "target": "arm64-apple-macosx15.0 MacOSX15.2.sdk",
-            "configurations": [{"id": "debug", "conditions": ["DEBUG", "SWIFT_PACKAGE"]}],
-            "plan": ["evaluated"], "environment": {},
+            "configurations": [{"id": "debug", "conditions": ["DEBUG", "SWIFT_PACKAGE"], "declared": True}],
+            "plan": ["evaluated"], "environment": {}, "mode": "serve",
             "dependencies": [{"package": "swift-numerics", "revision": "0c0290f", "origin": "pin"}],
             "futureMember": {"ignored": True}}
 UNTYPED = {"path": "src/untyped.swift", "reason": "untyped:module-refused"}
@@ -158,6 +170,8 @@ def run_h(engines, ws):
     for eng in engines:
         out.append(tolerance(eng, ws, "a_tol", {"typedBy": TYPED_BY}, {},
                              "§2 forward compatibility: a reader ignores `typedBy`"))
+        out.append(tolerance(eng, ws, "a_acc", {"accepted": ["single-configuration", "syntactic"]}, {},
+                             "S-E: a reader ignores `accepted`, and no gate refuses on it"))
         out.append(tolerance(eng, ws, "d_tol", {"typedBy": dict(TYPED_BY, identity="swift")},
                              {"usr": ["s:3app1fyyF"]}, "§2 forward compatibility: a reader ignores `usr`"))
         # S-F: the control, the untyped entry, and dominance.
@@ -178,6 +192,16 @@ def run_h(engines, ws):
             p.append("entry not echoed verbatim (got %s)" % json.dumps(echoed)[:160])
         out.append(("f_untyped", eng, not p, "; ".join(p) if p else "exit 2, incomplete, entry echoed verbatim",
                     "S-F: the ⟨0.21⟩ verdict applies unchanged, keyed on non-emptiness"))
+        rep = base([], count=2)
+        if not FAULT:
+            rep["unanalyzed"] = [{"path": "src/untyped.swift", "reason": "untyped:cause-no-engine-knows"}]
+        rc, doc = gate(eng, rep, ws, "f_cause")
+        echoed = [u for u in ((doc or {}).get("unanalyzed") or []) if isinstance(u, dict)]
+        okc = (rc == 2 and isinstance(doc, dict) and doc.get("incomplete") is True
+               and any(u.get("reason") == "untyped:cause-no-engine-knows" for u in echoed))
+        out.append(("f_cause", eng, okc, "exit %s, incomplete, unknown cause echoed" % rc if okc
+                    else "exit %s: an unknown cause must gate as `untyped` does" % rc,
+                    "S-B: the verdict keys on a non-empty `unanalyzed`, never on the cause"))
         rep = base([dict(NET)], count=2)
         rep["unanalyzed"] = [dict(UNTYPED)]
         if FAULT:
@@ -219,20 +243,58 @@ def own_reports(eng, ws):
     return docs or None
 
 
+def typed_shape_problems(docs):
+    """S-A, as one engine-neutral definition: ONE envelope object, every required member, canonical order, no per-unit
+    mark, no value that says syntactic."""
+    p = []
+    for d in docs:
+        t = d.get("typedBy")
+        if not isinstance(t, dict):
+            p.append("no envelope typedBy")
+            continue
+        for m in TYPED_MEMBERS:
+            if m not in t:
+                p.append("member %s missing" % m)
+        if not isinstance(t.get("typer"), str) or "/" in t.get("typer", "").split(" ")[0]:
+            p.append("typer is not a `<name> <version>` string (or is an install path)")
+        if t.get("environment") not in ({}, None) and "operator" not in (t.get("plan") or []):
+            p.append("environment is filled but no operator supplied it")
+        cfg = [c.get("id") for c in t.get("configurations") or [] if isinstance(c, dict)]
+        if cfg != sorted(cfg):
+            p.append("configurations not ordered by id")
+        dep = [x.get("package") for x in t.get("dependencies") or [] if isinstance(x, dict)]
+        if dep != sorted(dep):
+            p.append("dependencies not ordered by package")
+        if "syntactic" in json.dumps(t):
+            p.append("a typedBy value says syntactic")
+        if any("typedBy" in f for f in d.get("functions") or [] if isinstance(f, dict)):
+            p.append("a unit carries its own typedBy")
+    return sorted(set(p))
+
+
 def run_s(engines, ws):
     out = []
     for eng in engines:
+        if eng in TYPED_ARM and TYPED_ARM[eng] is None:
+            out.append(("a_emit", eng, False, "no typed arm wired (TYPED_ARM[%r] is None)" % eng,
+                        "S-A: a typed producer records the typing environment"))
+        elif eng in TYPED_ARM:
+            saved = dict(os.environ)
+            os.environ.update(TYPED_ARM[eng])
+            try:
+                tdocs = own_reports(eng, ws)
+            finally:
+                os.environ.clear()
+                os.environ.update(saved)
+            bad = typed_shape_problems(tdocs) if tdocs else ["BROKEN: the typed scan wrote no report"]
+            out.append(("a_emit", eng, not bad, "; ".join(bad) if bad else "one envelope typedBy, complete, canonical",
+                        "S-A: a typed producer records the typing environment"))
         docs = own_reports(eng, ws)
         if docs is None:
-            out.append(("a_absent" if eng != "ts" else "a_emit", eng, False, "BROKEN: the scan wrote no report",
-                        "harness"))
+            out.append(("a_absent", eng, False, "BROKEN: the scan wrote no report", "harness"))
             continue
         if eng == "ts":
-            tb = [d.get("typedBy") for d in docs]
-            ok = all(isinstance(t, dict) and all(m in t for m in TYPED_MEMBERS) for t in tb)
-            out.append(("a_emit", eng, ok, "typedBy %s" % ("present, complete" if ok else "absent or incomplete"),
-                        "S-A: an engine that asks a type checker records the typing environment"))
-            continue
+            continue                        # not bound by ⟨0.45⟩ (SPEC §2.3, "who this rung binds"): no cell
         has_tb = [d for d in docs if "typedBy" in d]
         out.append(("a_absent", eng, not has_tb,
                     "no typedBy" if not has_tb else "typedBy present on a syntactic report: %s"

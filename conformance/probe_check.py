@@ -317,7 +317,7 @@ COVERED = {
         "breaks": r"CHAINED-CURATED: [1-9]\d* cell\(s\) wrong",
     },
     # PARTs 111-114 (SPEC §2.3 ⟨0.45⟩ DRAFT, S-A/S-D/S-F/S-G). The fault strips the Net from the H reports carrying a
-    # new key and drops the untyped entry, so a_tol, d_tol, f_untyped and f_viol redden (the java arm runs the H half;
+    # new key and drops the untyped entry, so a_tol, a_acc, d_tol, f_untyped, f_cause and f_viol redden (the java arm runs the H half;
     # the S-G half's own fault — sentinel written, --target route — is exercised by `--part 114`).
     "gen_typing_env.py": {
         "args":   ["--engine", "java"],
