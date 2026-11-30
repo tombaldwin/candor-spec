@@ -2810,7 +2810,8 @@ dependency moved 9 index occurrences with no diagnostic.
 "typedBy": {
   "typer":          "<name> <version>",
   "configurations": [ { "id": "<engine-chosen>",
-                        "target": "<what it typed for: triple and SDK, or the engine's equivalent>",
+                        "target": "<the target it typed for, one name with no whitespace>",
+                        "sdk": "<the SDK it typed against, when it read one>",
                         "conditions": [ "<active condition>", … ] } ],
   "plan":           [ "none" | "declared" | "evaluated" | "operator", … ],
   "environment":    { },
@@ -2825,14 +2826,20 @@ dependency moved 9 index occurrences with no diagnostic.
   An answer can also depend on a pinned component of the typing stack: a library the typer is built from, the
   standard-library source or SDK it reads, or the toolchain that supplied them. Each such component is named in the
   same string, in that order and joined by `; `, as `<name> <version>`. An example is
-  `rust-analyzer ra_ap_ide 0.0.280; rust-src 1.91.0; rustc 1.91.0`. A change to any component is a change of
+  `rust-analyzer ra_ap_ide 0.0.280; rust-src 1.91.0; rustc 1.91.0`. When the typer is driven by a separate binary
+  of the engine (the hand-off rule below), that binary's own `<name> <version>` is the FIRST component, as in
+  `candor-rust-typer 0.45.0; rust-analyzer ra_ap_ide 0.0.280; rust-src 1.91.0; rustc 1.91.0`: its version fixes
+  the plan it builds and the answers it writes, and both move bindings. A change to any component is a change of
   typing environment, and S-A's baseline guard sees it.
 - `configurations` has one element per configuration the typer compiled in this run, ordered by `id`. Every
   element carries `id`, `target` and `conditions`.
-  - `target` names what the typer typed that configuration FOR, such as `arm64-apple-macosx15.0
-    MacOSX15.2.sdk`. It never names the host the scan ran on. Every platform-dependent question the plan or the
-    source asks (`os`, `arch`, `canImport`, `cfg(target_os)`) is answered, for that configuration, from this value
-    and never from the host that ran the scan.
+  - `target` names what the typer typed that configuration FOR: ONE target, as the toolchain spells it, with no
+    whitespace, such as `arm64-apple-macosx15.0` or `x86_64-unknown-linux-gnu`. It never names the host the scan
+    ran on. A list of targets spelled as one string is not a `target`; it is several configurations.
+  - `sdk` is OPTIONAL and names the SDK the typer read for that configuration, such as `MacOSX15.2.sdk`. It is
+    present exactly when the typer read an SDK.
+  - Every platform-dependent question the plan or the source asks (`os`, `arch`, `canImport`, `cfg(target_os)`) is
+    answered, for that configuration, from its `target` and `sdk`, and never from the host that ran the scan.
   - `conditions` are the active compilation conditions (defines, `cfg`s, features, traits, and a debug-assertions
     flag where the language has one), sorted and deduplicated.
   - An element MAY carry `"declared": true`, which means the OPERATOR named this configuration (S-C) and the
@@ -2857,7 +2864,8 @@ dependency moved 9 index occurrences with no diagnostic.
 - `environment` holds the variables the plan was evaluated under. Under S-G it is `{}` unless the operator
   supplied values.
 - `dependencies` has one element per dependency package whose manifest or sources entered the plan or the
-  compile, ordered by `package` in code point order. That is every package the typer compiled against, and also
+  compile, ordered by `package` and then by `revision`, in code point order (one lock can pin two versions of one
+  package). That is every package the typer compiled against, and also
   every package whose manifest was read into the plan although nothing was compiled against it. Such a manifest
   can change the typed answers of a package that IS compiled against, with no diagnostic: a trait or feature it
   requests turns on a define there. *Measured on candor-swift's typer (T1a, 2026-11-29): a dependent's conditional
@@ -2867,15 +2875,27 @@ dependency moved 9 index occurrences with no diagnostic.
   shaped the plan (a resolver that reads every manifest the lock names, as `cargo metadata` does), it lists the
   package: an extra element only makes the baseline guard stricter, and a missing one lets a baseline survive a
   change the guard should have refused. As in `dependencySources`, no path is recorded.
-- `origin` says how the producer obtained what it read or compiled for that package:
-  - `pin`: the producer fetched it itself, at the pinned revision, under S-G's fetch rule, and verified the
-    revision of what it fetched;
-  - `checkout`: a source already on disk that the producer did not fetch, whose recorded revision equals the pin.
-    The equality is read from files that whoever wrote the checkout controls (a `.git/HEAD`, a checksum file
-    beside vendored sources), and the content is not compared with the pin. When the checkout lies in the
-    scanned tree, the equality is the TREE's claim and not a verification. Under add-only this costs nothing;
-    the third fixed condition of the removal rule below says what it may never license;
+- `origin` says where the content the producer read or compiled for that package came from, and whether anything
+  the tree does not control vouches for it:
+  - `pin`: the producer obtained the content itself, under S-G's fetch rule, and verified it against an AUTHORITY
+    THE TREE DOES NOT CONTROL: a content address it fetched and checked (a git commit), or a checksum that a
+    registry the operator or the toolchain names served for that version. The lock's own checksum is written by
+    the tree, and it is evidence only through that comparison;
+  - `checkout`: content already on disk OUTSIDE the scanned root that the producer did not obtain, whose recorded
+    revision equals the pin. The equality is read from files that whoever wrote the checkout controls, and the
+    content is not compared with the pin;
+  - `tree`: the content came from INSIDE the scanned root, in place of a dependency or as one: a path dependency,
+    a `[patch]`, a vendor directory, a `[source]` replacement that points a registry at tree content, or a
+    dependency checkout the package keeps under its own root (`.build/checkouts`). `revision` is what the lock
+    records for it, a bare version where the lock records no pin. A revision or checksum recorded beside such
+    content (a `.git/HEAD`, a `.cargo-checksum.json`) is the tree's own claim. The package is listed, and not
+    folded into tree code, because `dependencies` is a claim: leaving it out would say that no dependency's
+    content entered the compile;
   - `operator`: the operator supplied the source.
+
+  Only `pin` is verified content. Under add-only the others cost nothing; the third fixed condition of the
+  removal rule below says what they may never license. A producer that cannot tell `pin` from another origin
+  records the other one.
 - `identity` is present exactly when some row or node publishes `usr` (S-D).
 
 The rules:
@@ -2884,7 +2904,7 @@ The rules:
   producer in the rung's scope (above). A producer that typed nothing through an external typer omits the key, so a syntactic report is byte-identical to a pre-rung
   one. A producer MUST NOT emit the key over answers no typer gave. When it does emit the key, every member above
   except `identity` and `mode` MUST be present, and so must every configuration's `id`, `target` and
-  `conditions`. A member that is empty is a claim: `"dependencies": []` says no dependency's manifest or source
+  `conditions`. A configuration's `sdk` and `declared` are optional. A member that is empty is a claim: `"dependencies": []` says no dependency's manifest or source
   entered the plan or the compile. `identity` and `mode` are the two members that may be absent.
 - ⟨0.45⟩ **AN ABSENT `typedBy` CLAIMS NOTHING ABOUT HOW A REPORT WAS TYPED.** Absence is neither "syntactic" nor
   "compiler-typed". A pre-rung report, a syntactic engine and a typed engine that has not ported this clause all
@@ -2900,10 +2920,13 @@ The rules:
 - ⟨0.45⟩ **`environment` MUST NOT BE FILLED FROM THE PRODUCER'S OWN PROCESS ENVIRONMENT.** It records what the
   plan was told, and S-G gives the plan nothing from the host.
 - ⟨0.45⟩ **A DEPENDENCY WHOSE SOURCE DOES NOT MATCH ITS PIN IS NOT COMPILED AGAINST.** Nor is its manifest read
-  into the plan. The typer compiles against no checkout at another revision, no semver-compatible substitute and no dependency the tree's lock does not pin.
+  into the plan. The typer compiles against no checkout at another revision, no semver-compatible substitute and
+  no dependency the tree's lock does not pin. A dependency of origin `tree` is the tree's own content: it is
+  compiled against as tree code is, it is recorded as `tree`, and it is not a pin.
   A producer MUST NOT resolve a version the lock does not pin, by any route: not the newest tag, not the newest
   compatible release, and not by running the tool that writes or updates a lock (`swift package resolve`,
-  `cargo generate-lockfile`, `cargo update`). A tree with no lock pins nothing, so every file that imports one of
+  `cargo generate-lockfile`, `cargo update`). A tree with no lock pins nothing, and neither does a STALE lock, one
+  that no longer covers its manifest because the manifest was edited after it. Either way every file that imports one of
   its dependencies is `untyped:dependency-unpinned`, and the remedy the human channel names is to generate the lock
   and rescan. Where a typer can still type the rest of a file whose dependency was not compiled against, the sites
   that depend on it are disclosed at each site (§4) and the file is not listed. Otherwise the file is S-F
@@ -2912,20 +2935,50 @@ The rules:
 - ⟨0.45⟩ **THE REPORT IS A FUNCTION OF THE TREE, THE ENGINE VERSION AND `typedBy`, AND OF NOTHING ELSE.** Two scans
   by one engine version, of one tree, under equal `typedBy`, produce byte-identical reports wherever they run.
   This is ⟨0.42⟩'s determinism clause with the typing environment named as an input instead of left ambient.
+  A configuration file a tool finds for itself on the host is none of the three inputs, which is why S-G's third
+  rule requires that it change nothing.
 - ⟨0.45⟩ **A TYPER'S ANSWERS HANDED OVER IN A FILE ARE READ ONLY WHEN THE FILE PROVES WHICH TYPER TYPED WHICH
   TREE.** Where the typer runs in a different process from the one that writes the report (WHO THIS RUNG BINDS,
   above), the producer did not observe the run. So everything `typedBy` will say MUST be checkable from the
-  hand-off itself, and two things MUST be compared before any answer is read:
-  - the typer's identity, against the typer version the producer was built to read;
-  - the identity of the tree the typer read, as a digest the producer recomputes over the same file set. Both
-    sides compute it by an algorithm the hand-off format names. A hasher whose output may change between
-    compiler releases does not identify a tree, because the two binaries need not be built by one compiler.
+  hand-off itself. The hand-off is a JSON document. Its `handoff` member is a HEADER that is the same for every
+  engine, and its other members are the BODY: the answers, in a form the writing binary defines and versions
+  through its own `<name> <version>`. The header is shared because this rule and its conformance cells are written
+  once; nothing reads a body across engines, so the body is not.
 
-  A hand-off that fails either comparison is refused before the scan runs, as §3.4's engine-pin mismatch is. The
-  refusal names what differs and the remedy (re-run the typer over this tree, or update the engines), and the
-  hand-off is never read in part. Its path is an S-G operator setting (third rule), so it never comes from a
-  discovered `.candor/config` or from any file in the tree. `typedBy` is written from the hand-off's verified
-  contents.
+  ```json
+  "handoff": {
+    "format":  1,
+    "typer":   "<writer name> <version>; <component>; …",
+    "digest":  "sha256",
+    "files":   [ { "path": "<root-relative path>", "digest": "<hex>" }, … ],
+    "typedBy": { }
+  }
+  ```
+
+  - `format` is an integer. A reader that does not know the value refuses.
+  - `typer` is the string `typedBy.typer` will carry, with the writing binary's `<name> <version>` first (S-A
+    `typer`).
+  - `digest` names the algorithm the `files` digests use. `sha256` is the only value today. A hasher whose output
+    may change between compiler releases does not identify a file, because the writer and the producer need not
+    be built by one compiler.
+  - `files` lists every file inside the scanned root whose content the typer read, ordered by `path` in code
+    point order. `path` is root-relative, with `/` separators, spelled as the typer's walk reached the file. A
+    file reached through a symlink is listed under that spelling. `digest` is over the bytes the typer read.
+  - `typedBy` carries every S-A member except `identity`. The producer copies it verbatim, and adds `identity`
+    itself when it publishes `usr`.
+
+  Before any answer is read, the producer MUST compare two things:
+  - the writer's component of `typer`, exactly, against the writer the producer was built to read. The other
+    components are copied, and the baseline guard compares them;
+  - every file the producer reads that `files` lists, by recomputing its digest over the bytes the producer read.
+    One difference means the tree moved after the typer ran.
+
+  A hand-off that fails either comparison, or whose `format` the producer does not know, is refused before the scan
+  runs, as §3.4's engine-pin mismatch is. The refusal names what differs and the remedy (re-run the typer over
+  this tree, or update the engines), and the hand-off is never read in part. A file the producer analyses that
+  `files` does not list got no answer from the typer. It is S-F `untyped:typer-unread`, and no answer the
+  hand-off gives about another file is borrowed for it. The hand-off's path is an S-G operator setting (third
+  rule), so it never comes from a discovered `.candor/config` or from any file in the tree.
 - ⟨0.45⟩ **A BASELINE GUARD MUST REFUSE A BASELINE TYPED UNDER A DIFFERENT ENVIRONMENT.** The guard treats it as
   §2.1 treats a differing `version`. If the baseline's `typedBy` and the running scan's differ in any member,
   compared member by member in canonical form, the baseline is invalid gate input. The guard exits 2 without
@@ -2952,11 +3005,16 @@ The rules:
     sets or declares is bound in §4 ⟨0.38⟩'s sense: both arms are compiled or both are kept, whether or not the
     tree declared the atom, so an atom the tree chooses cannot select which arm a withdrawal is judged on. Second,
     no source is compiled against that the lock does not pin (the rule above). Third, **a pin is evidence only for
-    content the producer has verified against it.** A revision recorded by a file the tree can write (a checkout's
-    `.git/HEAD`, a vendored checksum file) verifies nothing about the sources beside it: the tree could edit a
-    genuine checkout, or write the pinned revision over sources of its choosing, and compile itself innocent
-    behind a lock pin. So an answer that depends on a dependency of `origin: checkout` is never the evidence for a
-    withdrawal unless the producer has compared that checkout's content with the pinned revision's content.
+    content verified against an authority the tree does not control**, which is a content address, or a registry
+    the operator or the toolchain names. A comparison against a file the tree writes verifies nothing. That covers a
+    checkout's `.git/HEAD`, a vendored `.cargo-checksum.json`, the lock's own checksum read alone, a
+    `Package.resolved` entry read alone, and a `[source]` replacement that points a registry's name at tree content. The tree
+    could edit a genuine checkout, or put sources of its choosing behind any of these, and compile itself innocent
+    behind a lock pin. So an answer that depends on a dependency of any origin but `pin` is never the evidence for
+    a withdrawal unless the producer has verified that content against such an authority. *Found 2026-11-30 by reading
+    candor-rust's T1 planner, which no report reads yet: a tree `[source.crates-io] replace-with` onto a vendor
+    directory inside the tree would be recorded `pin`, because the lock entry still names crates.io with a checksum.
+    Naming one origin value here would have missed it.*
   - HOW IT COMPOSES WITH ⟨0.32⟩ AND ⟨0.42⟩. §2 ⟨0.32⟩ forbids the tree's own build metadata from choosing the
     classpath of the derivation it governs, because an artifact could compile itself innocent. That sentence is NOT
     amended here, and it still governs candor-java's peek derivation. The ruling is a future, explicit exception for
@@ -2979,7 +3037,9 @@ The rules:
   - `build-description-unsupported`: the build description is outside the evaluator's subset (S-G, property 4);
   - `dependency-unpinned`: an imported dependency has no pin in a lock (S-A);
   - `dependency-unfetchable`: the dependency is pinned and could not be fetched under S-G's fetch rule;
-  - `dependency-mismatched`: a source is present but at a revision other than the pin (S-A).
+  - `dependency-mismatched`: a source is present but at a revision other than the pin (S-A);
+  - `typer-unread`: a typer that ran in another process handed over no answer for the file, because its hand-off
+    does not list it (S-A).
 
   The set of reserved causes is closed by an additive amendment once the first engine to port this rung freezes
   its own enumeration. No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`.
@@ -3119,14 +3179,15 @@ is the same on both sides whatever either one spells.
   ships. `cargo metadata` is also toolchain code, and it is the one toolchain binary that READS build descriptions:
   it reads the manifests and the lock as data and runs no build script, no procedural macro and no tree-chosen
   binary. It MUST run in a mode that neither resolves nor writes a lock. `--locked` is sufficient: cargo then
-  refuses rather than resolve or rewrite the lock, and it fetches only what the lock pins. On a tree without a lock
-  it refuses, and the tree is S-A's lockless case, never a resolution. Running offline is NOT required by this rule.
+  refuses rather than resolve or rewrite the lock, and it fetches only what the lock pins. On a tree without a
+  lock, or with a stale lock that no longer covers its manifest, it refuses, and the tree is S-A's lockless case,
+  never a resolution. Running offline is NOT required by this rule.
   An offline run is the operator's choice, and it fetches nothing (last rule). Required, it would leave every
   dependency untyped on a cold cache, which is how most CI runs start. *Measured on candor-rust's typer (T1,
   2026-11-29): always-offline left 33 of 173 crates (19%) typed against their members only, from cache misses
-  alone.* `cargo metadata` runs under this section's other rules: the tree's cargo configuration reaches it only
-  through the third rule's allowlist, a configuration cargo discovers for itself outside the tree reaches it not at
-  all (last rule), and it fetches only as the last rule permits. Facts a typer's loader asks the toolchain
+  alone.* `cargo metadata` runs under this section's other rules. The tree's cargo configuration, and any
+  configuration cargo finds for itself, reach it only as the third rule permits, and it fetches only as the last
+  rule permits. Facts a typer's loader asks the toolchain
   for (rust-analyzer's load runs the sysroot's `rustc --print …`) are toolchain code too. The acceptance for them is
   an exec audit against an enumerated set of allowed binaries, not a count of markers. A source that only execution could produce is disclosed at each use and never synthesized: a third-party
   macro's expansion, or a plugin's or run script's output. An oracle instrument that builds the tree to measure an
@@ -3153,8 +3214,28 @@ is the same on both sides whatever either one spells.
   Such a setting is honoured only from the operator, through one of two channels: the command line, or a
   configuration file OUTSIDE the scanned root that the operator named (`CANDOR_CONFIG`, `--config`). A file reached
   by §3.4's target-anchored discovery is the tree's, and so is any file inside the scanned root, whichever route
-  named it. Found there, such a setting is IGNORED and the human channel says so. A tree file that names a toolchain may be read as data and the difference
-  reported. §3.4's `.candor/config` travels with the code by design, which is exactly why it cannot carry these.
+  named it. Found there, such a setting is IGNORED and the human channel says so. A tree file that names a
+  toolchain may be read as data and the difference reported. §3.4's `.candor/config` travels with the code by
+  design, which is exactly why it cannot carry these.
+
+  Two more properties bind every tool the producer runs, directly or through the typer's loader (`cargo metadata`,
+  including the one rust-analyzer runs on the sysroot, `git`, `swiftc` and the driver's own spawns):
+  - **A tree setting that a producer admits as data reaches a tool only where it can neither execute, offer a
+    credential, relax a disclosure, nor substitute content for a dependency without the substitution being
+    recorded.** A substitution the producer admits (a `[source]` replacement, a `[patch]`, a path or vendored
+    dependency) is recorded under S-A's `origin: tree`. Which keys an engine admits is the engine's list, and this
+    is the property that list must have.
+  - **A configuration file that a tool finds for itself MUST change nothing the producer reports,** unless the
+    producer wrote that file itself. Examples are an ancestor `.cargo/config.toml` that cargo finds by walking up
+    from its working directory, the one in a `$CARGO_HOME` the producer does not own, and a global or system
+    gitconfig. Such a file is neither tree data the producer admitted nor a
+    channel the operator named. A key seeded in it MUST change neither the plan, nor the set of sources fetched,
+    nor the set of programs run. Cargo has no switch that turns its ancestor walk off, so this cannot be assumed
+    from the command line the producer builds. It is shown by seeding a key in an ancestor of every working
+    directory the producer's tools run in and of the toolchain home, showing the bare tool honour it, and then
+    showing it change nothing under the producer. *rust-analyzer's sysroot load runs `cargo metadata` with its
+    working directory under the toolchain home, which under a default install is inside the operator's home
+    directory, so an operator's `~/.cargo/config.toml` is on that walk (rust T1 merge review, 2026-11-29).*
 - ⟨0.45⟩ **A BUILD DESCRIPTION WRITTEN AS CODE IS READ ONLY BY AN EVALUATOR WITH FOUR PROPERTIES.** An engine MAY
   derive a plan by evaluating a build description that is source code (`Package.swift`). With all four properties
   below, the evaluation is a reading of the text, which is the status SwiftSyntax's `#if` evaluation and κ's literal
@@ -3186,10 +3267,9 @@ is the same on both sides whatever either one spells.
   - it offers no credential (no helper, keychain, agent or prompt);
   - it uses https only, and so no transport that can execute or reach the host (`ext::`, `file:`, ssh);
   - it runs no hook, no filter (an LFS smudge, for example) and no submodule;
-  - it takes no setting from a configuration file the fetching tool discovers for itself, such as an ancestor
-    `.cargo/config.toml` that cargo finds by walking up from its working directory, or a global or system
-    gitconfig. Such a file is neither the tree's allowlisted data nor a channel the operator named (third rule),
-    so the producer keeps the tool from reaching it;
+  - it takes no setting from a configuration file the fetching tool finds for itself (third rule): a
+    credential helper, an `insteadOf` rewrite or a source replacement in an operator's gitconfig or ancestor
+    `.cargo/config.toml` changes nothing it fetches;
   - it treats the result as data.
 
   The URLs come from an untrusted tree. Offering the operator's credentials to them, or using a transport that

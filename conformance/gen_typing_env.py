@@ -31,7 +31,9 @@ the invariant, measured below), the entry moves to `XFAIL` with the row id.
               environment is wired in TYPED_ARM below by the lane that makes a report read the typer (rust T2a; the
               swift stage that gives the scan path a call into the typer). The T1 and T1a typers merged without one.
               Because no engine reaches the shape check yet, shape_selftest() shows it can fail on every PART 111 run:
-              the H arms' TYPED_BY must read clean and five seeded S-A violations must each be caught.
+              the H arms' TYPED_BY must read clean and six seeded S-A violations must each be caught by the check
+              that names it (envelope target, configuration without target, whitespace in one target, unordered
+              configurations, missing dependencies, empty configurations).
               candor-ts and candor-java are NOT bound by ⟨0.45⟩ (SPEC §2.3, "who this rung binds"), so neither has a cell.
   PART 112  S-D `usr`
     d_tol     H, four-way: the Net report with `usr` on the row and `typedBy.identity`; same verdict as without.
@@ -137,7 +139,7 @@ def base(functions, count=1):
 
 
 TYPED_BY = {"typer": "swift-frontend 6.4.2",
-            "configurations": [{"id": "debug", "target": "arm64-apple-macosx15.0 MacOSX15.2.sdk",
+            "configurations": [{"id": "debug", "target": "arm64-apple-macosx15.0", "sdk": "MacOSX15.2.sdk",
                                 "conditions": ["DEBUG", "SWIFT_PACKAGE"], "declared": True}],
             "plan": ["evaluated"], "environment": {}, "mode": "serve",
             "dependencies": [{"package": "swift-numerics", "revision": "0c0290f", "origin": "pin"}],
@@ -269,6 +271,8 @@ def typed_shape_problems(docs):
             p.append("an envelope-level target (S-A records the target on each configuration)")
         if not isinstance(t.get("configurations"), list):
             p.append("configurations is not a list")
+        elif not t.get("configurations"):
+            p.append("configurations is empty although typedBy is present (a typer answered, so it compiled one)")
         for c in t.get("configurations") or []:
             if not isinstance(c, dict):
                 p.append("a configuration is not an object")
@@ -276,8 +280,11 @@ def typed_shape_problems(docs):
             for m in CONFIG_MEMBERS:
                 if m not in c:
                     p.append("configuration member %s missing" % m)
-            if not isinstance(c.get("target"), str) or not c.get("target"):
+            tg = c.get("target")
+            if not isinstance(tg, str) or not tg:
                 p.append("a configuration's target is not a non-empty string")
+            elif tg.split() != [tg]:
+                p.append("a configuration's target holds whitespace (one target per configuration; an SDK is `sdk`)")
         if not isinstance(t.get("typer"), str) or "/" in t.get("typer", "").split(" ")[0]:
             p.append("typer is not a `<name> <version>` string (or is an install path)")
         if t.get("environment") not in ({}, None) and "operator" not in (t.get("plan") or []):
@@ -306,16 +313,25 @@ def shape_selftest():
     if typed_shape_problems(doc(**good)):
         p.append("TYPED_BY reads dirty: %s" % typed_shape_problems(doc(**good)))
     c0 = good["configurations"][0]
+    # Each seed names the ONE problem it must raise, so two seeds cannot pass on the same branch under two names.
     seeds = {
-        "envelope target": dict(good, target="arm64-apple-macosx15.0"),
-        "configuration without target": dict(good, configurations=[{k: v for k, v in c0.items() if k != "target"}]),
-        "space-joined targets on the envelope": dict(good, target="x86_64-unknown-linux-gnu aarch64-apple-darwin"),
-        "configurations out of order": dict(good, configurations=[dict(c0, id="z"), dict(c0, id="a")]),
-        "missing dependencies": {k: v for k, v in good.items() if k != "dependencies"},
+        "envelope target": (dict(good, target="arm64-apple-macosx15.0"), "an envelope-level target"),
+        "configuration without target": (
+            dict(good, configurations=[{k: v for k, v in c0.items() if k != "target"}]),
+            "configuration member target missing"),
+        "space-joined targets in one configuration (rust T1's interim spelling, moved down a level)": (
+            dict(good, configurations=[dict(c0, target="aarch64-apple-darwin x86_64-unknown-linux-gnu")]),
+            "target holds whitespace"),
+        "configurations out of order": (
+            dict(good, configurations=[dict(c0, id="z"), dict(c0, id="a")]), "configurations not ordered by id"),
+        "missing dependencies": ({k: v for k, v in good.items() if k != "dependencies"},
+                                 "member dependencies missing"),
+        "empty configurations beside a present typedBy": (dict(good, configurations=[]), "configurations is empty"),
     }
-    for name, tb in seeds.items():
-        if not typed_shape_problems(doc(**tb)):
-            p.append("seed not caught: %s" % name)
+    for name, (tb, want) in seeds.items():
+        got = typed_shape_problems(doc(**tb))
+        if not any(want in g for g in got):
+            p.append("seed not caught by its own check: %s (wanted %r, got %s)" % (name, want, got))
     return p
 
 
@@ -482,7 +498,8 @@ def main():
                 print("  BROKEN  a_emit shape check cannot fail as S-A requires: %s" % "; ".join(st))
                 bad += 1
             else:
-                print("  OK      a_emit shape check calibrated (TYPED_BY clean; 5 seeded S-A violations caught)")
+                print("  OK      a_emit shape check calibrated (TYPED_BY clean; 6 seeded S-A violations, each caught "
+                      "by its own check)")
         if want(111) or want(112):
             rows += run_s(engines, ws)
         if want(114):
