@@ -27,7 +27,7 @@ Run it after any patch-cycle commit that adds a section here.
 
 ## [0.44.2] — 2026-11-30
 
-- **0.44.2 patch cycle; SPEC.md unchanged, floor stays ⟨0.44⟩.** SOUNDNESS register: candor-rust closes R2121 and R2113 (a consumer chaining an incomplete producer keeps its hedges) and R2117; candor-swift closes R2094 (the floor hedge no longer depends on hash order). Rows filed for the draft ⟨0.45⟩ typer lanes (R2072–R2075, R2082–R2100, R2105–R2116) and R2122–R2125.
+- **0.44.2 patch cycle; SPEC.md unchanged, floor stays ⟨0.44⟩.** SOUNDNESS register: candor-rust closes R2121 and R2113 (a consumer chaining an incomplete producer keeps its hedges) and R2117; candor-swift closes R2094 (the floor hedge no longer depends on hash order). Rows filed for the draft ⟨0.45⟩ typer lanes (R2072–R2075, R2082–R2100, R2105–R2116) and R2122–R2125. R2114 (an over-charge) now declares `DIR=NOTSILENT`; its `DIR=OVERCHARGE` was outside the gate's vocabulary and had turned `doc-gates` red.
 
 
 ## [0.44.1] — 2026-11-28
