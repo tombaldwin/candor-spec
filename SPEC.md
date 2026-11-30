@@ -2970,8 +2970,11 @@ The rules:
   Before any answer is read, the producer MUST compare two things:
   - the writer's component of `typer`, exactly, against the writer the producer was built to read. The other
     components are copied, and the baseline guard compares them;
-  - every file the producer reads that `files` lists, by recomputing its digest over the bytes the producer read.
-    One difference means the tree moved after the typer ran.
+  - EVERY file `files` lists, whether or not the producer itself reads or analyses it, by recomputing its digest
+    over the bytes at that path now. The typer's answers about one file can depend on another the producer never
+    reads (one its walker excludes, or one reached through a symlink the typer followed), so a narrower comparison
+    lets a stale dependency feed a stale answer. One difference, or a listed path that no longer resolves, means
+    the tree moved after the typer ran.
 
   A hand-off that fails either comparison, or whose `format` the producer does not know, is refused before the scan
   runs, as §3.4's engine-pin mismatch is. The refusal names what differs and the remedy (re-run the typer over

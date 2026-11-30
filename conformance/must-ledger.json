@@ -4271,7 +4271,7 @@
    "sha": "03b0614292551b90",
    "at": "S-A — the typing environment, `typedBy`",
    "excerpt": "- ⟨0.45⟩ **A TYPER'S ANSWERS HANDED OVER IN A FILE ARE READ ONLY WHEN THE FILE PROVES WHICH TYPER TYPED WHICH ",
-   "unenforced": "DRAFT ⟨0.45⟩, no producer reads a hand-off yet (candor-rust T1's oracle is read by nothing; T2a is the first reader). The header is shared so the cells can be written once against it alone: a hand-off whose writer component differs, one whose `format` is unknown, one with a listed file's digest changed after a one-byte edit, and one named from a tree `.candor/config` must each refuse before the scan with no report; a matching hand-off is read; a file the producer analyses that `files` omits reads `untyped:typer-unread`"
+   "unenforced": "DRAFT ⟨0.45⟩, no producer reads a hand-off yet (candor-rust T1's oracle is read by nothing; T2a is the first reader). The header is shared so the cells can be written once against it alone: a hand-off whose writer component differs, one whose `format` is unknown, one with a listed file's digest changed after a one-byte edit (seeded in a listed file the producer does NOT analyse, so the cell cannot pass on a reads-only comparison), and one named from a tree `.candor/config` must each refuse before the scan with no report; a matching hand-off is read; a file the producer analyses that `files` omits reads `untyped:typer-unread`"
   },
   {
    "sha": "6adc17bac908b2a4",
