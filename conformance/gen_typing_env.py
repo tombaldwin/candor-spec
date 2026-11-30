@@ -26,8 +26,12 @@ the invariant, measured below), the entry moves to `XFAIL` with the row id.
     a_acc     H, four-way: the Net report plus `accepted` (S-E) gates exactly as without it — a declaration recorded in
               `accepted` is not a §3.4 switch and no reader refuses on it.
     a_emit    S, rust and swift, PENDING: with the engine's typed arm on, the report carries ONE envelope `typedBy` with
-              every required member in canonical order, no per-unit mark and no `syntactic` value. The typed arm's
-              environment is wired in TYPED_ARM below by the lane that lands it (rust T1, swift T1a).
+              every required member in canonical order, each configuration carrying its own `id`, `target` and
+              `conditions` and no envelope-level `target`, no per-unit mark and no `syntactic` value. The typed arm's
+              environment is wired in TYPED_ARM below by the lane that makes a report read the typer (rust T2a; the
+              swift stage that gives the scan path a call into the typer). The T1 and T1a typers merged without one.
+              Because no engine reaches the shape check yet, shape_selftest() shows it can fail on every PART 111 run:
+              the H arms' TYPED_BY must read clean and five seeded S-A violations must each be caught.
               candor-ts and candor-java are NOT bound by ⟨0.45⟩ (SPEC §2.3, "who this rung binds"), so neither has a cell.
   PART 112  S-D `usr`
     d_tol     H, four-way: the Net report with `usr` on the row and `typedBy.identity`; same verdict as without.
@@ -77,7 +81,8 @@ import gen_policy_semantics as PS      # noqa: E402
 
 SPEC_CLAUSES = [
     ("§2.3 ⟨0.45⟩ S-A", "A producer MUST NOT emit the key over answers no typer gave."),
-    ("§2.3 ⟨0.45⟩ S-A", "When it does emit the key, every member above except `identity` and `mode` MUST be present."),
+    ("§2.3 ⟨0.45⟩ S-A", "When it does emit the key, every member above except `identity` and `mode` MUST be present, "
+                        "and so must every configuration's `id`, `target` and `conditions`."),
     ("§2.3 ⟨0.45⟩ S-E", "A reader MUST tolerate the key (§2), and a verdict it produces is the verdict it would produce without it."),
     ("§2.3 ⟨0.45⟩ S-B", "No consumer decision depends on it: S-F's verdict keys on a non-empty `unanalyzed`."),
     ("§2.3 ⟨0.45⟩ S-D", "A row that carries `usr` MUST carry the `fn` and `hash` it would carry without it"),
@@ -89,12 +94,16 @@ SPEC_CLAUSES = [
 
 FAULT = os.environ.get("CANDOR_PROBE_FAULT")
 SLEEP = 6
-TYPED_MEMBERS = ("typer", "target", "configurations", "plan", "environment", "dependencies")
+TYPED_MEMBERS = ("typer", "configurations", "plan", "environment", "dependencies")
+# S-A: each configuration carries its own target (a covering set spans several), so there is no envelope `target`.
+CONFIG_MEMBERS = ("id", "target", "conditions")
 
 # (cell, engine) -> the DRAFT clause the cell waits on. A PASSING PENDING CELL IS A FAILURE: retire the line.
 PENDING = {
-    ("a_emit", "rust"): "S-A DRAFT — candor-scan emits no `typedBy` until lane typer-t1-rust wires its typed arm",
-    ("a_emit", "swift"): "S-A DRAFT — candor-swift emits no `typedBy` until lane typer-t1a-swift wires its typed arm",
+    ("a_emit", "rust"): "S-A DRAFT — candor-scan emits no `typedBy`: the T1 typer (candor-rust a6b55b23) writes an "
+                        "oracle no report reads yet; the typed arm is wired when the scan reads it (T2a)",
+    ("a_emit", "swift"): "S-A DRAFT — candor-swift emits no `typedBy`: the T1a typer (candor-swift 7c6031cb) runs only "
+                         "behind `typer-*` verbs that write no report; the typed arm is wired when the scan reads it",
 }
 
 # engine -> the environment that turns its typer arm ON, filled by the lane that lands it. None = not wired, and the
@@ -127,8 +136,9 @@ def base(functions, count=1):
             "analyzed": {"count": count, "digest": "0"}, "functions": functions}
 
 
-TYPED_BY = {"typer": "swift-frontend 6.4.2", "target": "arm64-apple-macosx15.0 MacOSX15.2.sdk",
-            "configurations": [{"id": "debug", "conditions": ["DEBUG", "SWIFT_PACKAGE"], "declared": True}],
+TYPED_BY = {"typer": "swift-frontend 6.4.2",
+            "configurations": [{"id": "debug", "target": "arm64-apple-macosx15.0 MacOSX15.2.sdk",
+                                "conditions": ["DEBUG", "SWIFT_PACKAGE"], "declared": True}],
             "plan": ["evaluated"], "environment": {}, "mode": "serve",
             "dependencies": [{"package": "swift-numerics", "revision": "0c0290f", "origin": "pin"}],
             "futureMember": {"ignored": True}}
@@ -255,6 +265,19 @@ def typed_shape_problems(docs):
         for m in TYPED_MEMBERS:
             if m not in t:
                 p.append("member %s missing" % m)
+        if "target" in t:
+            p.append("an envelope-level target (S-A records the target on each configuration)")
+        if not isinstance(t.get("configurations"), list):
+            p.append("configurations is not a list")
+        for c in t.get("configurations") or []:
+            if not isinstance(c, dict):
+                p.append("a configuration is not an object")
+                continue
+            for m in CONFIG_MEMBERS:
+                if m not in c:
+                    p.append("configuration member %s missing" % m)
+            if not isinstance(c.get("target"), str) or not c.get("target"):
+                p.append("a configuration's target is not a non-empty string")
         if not isinstance(t.get("typer"), str) or "/" in t.get("typer", "").split(" ")[0]:
             p.append("typer is not a `<name> <version>` string (or is an install path)")
         if t.get("environment") not in ({}, None) and "operator" not in (t.get("plan") or []):
@@ -265,11 +288,35 @@ def typed_shape_problems(docs):
         dep = [x.get("package") for x in t.get("dependencies") or [] if isinstance(x, dict)]
         if dep != sorted(dep):
             p.append("dependencies not ordered by package")
-        if "syntactic" in [t.get("typer"), t.get("target"), t.get("mode")] + list(t.get("plan") or []):
+        targets = [c.get("target") for c in t.get("configurations") or [] if isinstance(c, dict)]
+        if "syntactic" in [t.get("typer"), t.get("mode")] + targets + list(t.get("plan") or []):
             p.append("a typedBy value says syntactic")
         if any("typedBy" in f for f in d.get("functions") or [] if isinstance(f, dict)):
             p.append("a unit carries its own typedBy")
     return sorted(set(p))
+
+
+def shape_selftest():
+    """typed_shape_problems guards a PENDING cell, so no engine exercises it today. Show it can fail: the H arms'
+    TYPED_BY must read clean, and each seeded S-A violation must be caught. An empty list means the check has teeth."""
+    def doc(**tb):
+        return [{"functions": [], "typedBy": tb}]
+    good = {k: v for k, v in TYPED_BY.items()}
+    p = []
+    if typed_shape_problems(doc(**good)):
+        p.append("TYPED_BY reads dirty: %s" % typed_shape_problems(doc(**good)))
+    c0 = good["configurations"][0]
+    seeds = {
+        "envelope target": dict(good, target="arm64-apple-macosx15.0"),
+        "configuration without target": dict(good, configurations=[{k: v for k, v in c0.items() if k != "target"}]),
+        "space-joined targets on the envelope": dict(good, target="x86_64-unknown-linux-gnu aarch64-apple-darwin"),
+        "configurations out of order": dict(good, configurations=[dict(c0, id="z"), dict(c0, id="a")]),
+        "missing dependencies": {k: v for k, v in good.items() if k != "dependencies"},
+    }
+    for name, tb in seeds.items():
+        if not typed_shape_problems(doc(**tb)):
+            p.append("seed not caught: %s" % name)
+    return p
 
 
 def run_s(engines, ws):
@@ -429,6 +476,13 @@ def main():
         want = (lambda n: part is None or part == n)
         if want(111) or want(112) or want(113):
             rows += run_h(engines, ws)
+        if want(111):
+            st = shape_selftest()
+            if st:
+                print("  BROKEN  a_emit shape check cannot fail as S-A requires: %s" % "; ".join(st))
+                bad += 1
+            else:
+                print("  OK      a_emit shape check calibrated (TYPED_BY clean; 5 seeded S-A violations caught)")
         if want(111) or want(112):
             rows += run_s(engines, ws)
         if want(114):

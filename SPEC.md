@@ -2768,8 +2768,13 @@ One half of one clause stays undrafted on purpose. It is S-C's second half: what
 configuration arm that no configuration it compiled typed. It waits on the first measurement of that residue, which
 is the T1 stage of each engine's port. Until it is written, §4 ⟨0.38⟩ binds unchanged.
 
-**WHO THIS RUNG BINDS.** ⟨0.45⟩ binds a producer that INVOKES an external typer over a compile plan it derived
-itself: candor-scan, through rust-analyzer, and candor-swift, through the Swift compiler. It does not bind
+**WHO THIS RUNG BINDS.** ⟨0.45⟩ binds a producer whose report relies on an external typer's answers over a compile
+plan that the engine derived: candor-scan, through rust-analyzer, and candor-swift, through the Swift compiler.
+"The engine" is the engine as it ships, which may be more than one binary. The producer that writes the report need
+not be the process that runs the typer: candor-scan's own policy denies `Exec`, so its typer is a separate binary
+that a launcher outside candor-scan runs (the umbrella dispatcher, a CI step or the operator), and candor-scan reads
+the typer's answers from a file. Every clause below binds the pair as one producer, whichever process runs which
+half. It does not bind
 candor-ts: its checker runs over the project's own `tsconfig` with no plan of the engine's making, and recording its
 typing environment needs a design of its own, because the dependencies it compiled against come from the project's
 lock, which it does not read today. It does not bind candor-java, which reads bytecode that a compiler candor did
@@ -2780,18 +2785,17 @@ Every clause below says how the absence of its field reads. Conformance PARTs 11
 cells are scored on every engine today. Their producer-side cells are PENDING until an engine ports, and a PENDING
 cell that passes fails its part, exactly as a passing xfail does.
 
-**An EXTERNAL TYPER is a compiler or type checker the engine invokes to learn which declaration a reference
-binds.** The Swift compiler's index store and SIL are external typers, and so is rust-analyzer. The TypeScript
+**An EXTERNAL TYPER is a compiler or type checker run on the engine's behalf to learn which declaration a
+reference binds.** The Swift compiler's index store and SIL are external typers, and so is rust-analyzer. The TypeScript
 checker that candor-ts already asks is one too, though this rung does not bind it (above). A parser (SwiftSyntax, `syn`) is not. Nor is the bytecode
 candor-java reads, whose bindings were fixed by a compiler candor did not run; §2 ⟨0.32⟩ governs the one
 derivation candor-java does run. The **typing environment** is everything outside the tree that the typer's
 answers depend on:
 - the typer's own identity;
-- the target it typed for;
-- the configurations it compiled;
+- the configurations it compiled, each with the target it typed for;
 - how the compile plan was obtained;
 - the environment that plan was evaluated under;
-- the dependency sources it compiled against.
+- the dependency packages whose manifests or sources entered the plan or the compile.
 
 #### S-A — the typing environment, `typedBy`
 
@@ -2805,8 +2809,9 @@ dependency moved 9 index occurrences with no diagnostic.
 ```json
 "typedBy": {
   "typer":          "<name> <version>",
-  "target":         "<what it typed for: triple and SDK, or the engine's equivalent>",
-  "configurations": [ { "id": "<engine-chosen>", "conditions": [ "<active condition>", … ] } ],
+  "configurations": [ { "id": "<engine-chosen>",
+                        "target": "<what it typed for: triple and SDK, or the engine's equivalent>",
+                        "conditions": [ "<active condition>", … ] } ],
   "plan":           [ "none" | "declared" | "evaluated" | "operator", … ],
   "environment":    { },
   "dependencies":   [ { "package": "<name as the lock spells it>", "revision": "<pinned revision>",
@@ -2822,14 +2827,23 @@ dependency moved 9 index occurrences with no diagnostic.
   same string, in that order and joined by `; `, as `<name> <version>`. An example is
   `rust-analyzer ra_ap_ide 0.0.280; rust-src 1.91.0; rustc 1.91.0`. A change to any component is a change of
   typing environment, and S-A's baseline guard sees it.
-- `target` names what the typer typed FOR, such as `arm64-apple-macosx15.0 MacOSX15.2.sdk`. It never names the
-  host the scan ran on. Every platform-dependent question the plan or the source asks (`os`, `arch`, `canImport`,
-  `cfg(target_os)`) is answered from this value, never from the host that ran the scan.
-- `configurations` has one element per configuration the typer compiled in this run, ordered by `id`. Its
-  `conditions` are the active compilation conditions (defines, `cfg`s, features, traits, and a debug-assertions
-  flag where the language has one), sorted and deduplicated. An element MAY carry `"declared": true`, which means
-  the OPERATOR named this configuration (S-C) and the producer did not choose it. Two elements are two
-  configurations compiled and unioned (§4 ⟨0.38⟩).
+- `configurations` has one element per configuration the typer compiled in this run, ordered by `id`. Every
+  element carries `id`, `target` and `conditions`.
+  - `target` names what the typer typed that configuration FOR, such as `arm64-apple-macosx15.0
+    MacOSX15.2.sdk`. It never names the host the scan ran on. Every platform-dependent question the plan or the
+    source asks (`os`, `arch`, `canImport`, `cfg(target_os)`) is answered, for that configuration, from this value
+    and never from the host that ran the scan.
+  - `conditions` are the active compilation conditions (defines, `cfg`s, features, traits, and a debug-assertions
+    flag where the language has one), sorted and deduplicated.
+  - An element MAY carry `"declared": true`, which means the OPERATOR named this configuration (S-C) and the
+    producer did not choose it.
+
+  Two elements are two configurations compiled and unioned (§4 ⟨0.38⟩), and they may differ in `target`, in
+  `conditions` or in both. A set of configurations chosen to cover a tree's arms routinely spans several targets.
+  The target is not reliably recoverable from the conditions (`arm-unknown-linux-gnueabi` and
+  `arm-unknown-linux-gnueabihf` agree on `target_os`, `target_arch` and `target_env`), so it is recorded on the
+  element it belongs to. There is no envelope-level `target`
+  and no separate list of targets: two lists that must agree are one more thing that can disagree unnoticed.
 - `mode` is OPTIONAL, and its only value is `serve`. It is present when a resident session answered (a long-lived
   server that serves an edit loop) and absent when every answer came from a cold run. A resident session's report MUST be
   byte-identical to a cold run's over the same tree under the same `typedBy`, apart from this member. `mode` is
@@ -2842,9 +2856,26 @@ dependency moved 9 index occurrences with no diagnostic.
   - `operator`: the operator supplied the plan or any input to it, environment values included.
 - `environment` holds the variables the plan was evaluated under. Under S-G it is `{}` unless the operator
   supplied values.
-- `dependencies` has one element per dependency package the typer compiled against, ordered by `package` in code
-  point order. `origin` is `pin` (fetched at the pin under S-G), `checkout` (a source already on disk whose
-  revision equals the pin) or `operator`. As in `dependencySources`, no path is recorded.
+- `dependencies` has one element per dependency package whose manifest or sources entered the plan or the
+  compile, ordered by `package` in code point order. That is every package the typer compiled against, and also
+  every package whose manifest was read into the plan although nothing was compiled against it. Such a manifest
+  can change the typed answers of a package that IS compiled against, with no diagnostic: a trait or feature it
+  requests turns on a define there. *Measured on candor-swift's typer (T1a, 2026-11-29): a dependent's conditional
+  trait request turned on `UnstableContainersPreview` in swift-collections and moved about 6,000 index
+  occurrences.* A package that was neither read nor compiled against is not listed. One that was reachable but
+  unread is disclosed through the S-F entries it causes. Where the producer cannot tell whether a manifest it read
+  shaped the plan (a resolver that reads every manifest the lock names, as `cargo metadata` does), it lists the
+  package: an extra element only makes the baseline guard stricter, and a missing one lets a baseline survive a
+  change the guard should have refused. As in `dependencySources`, no path is recorded.
+- `origin` says how the producer obtained what it read or compiled for that package:
+  - `pin`: the producer fetched it itself, at the pinned revision, under S-G's fetch rule, and verified the
+    revision of what it fetched;
+  - `checkout`: a source already on disk that the producer did not fetch, whose recorded revision equals the pin.
+    The equality is read from files that whoever wrote the checkout controls (a `.git/HEAD`, a checksum file
+    beside vendored sources), and the content is not compared with the pin. When the checkout lies in the
+    scanned tree, the equality is the TREE's claim and not a verification. Under add-only this costs nothing;
+    the third fixed condition of the removal rule below says what it may never license;
+  - `operator`: the operator supplied the source.
 - `identity` is present exactly when some row or node publishes `usr` (S-D).
 
 The rules:
@@ -2852,8 +2883,9 @@ The rules:
 - ⟨0.45⟩ **`typedBy` IS PRESENT IFF AN EXTERNAL TYPER ANSWERED A BINDING THIS REPORT RELIES ON.** This binds a
   producer in the rung's scope (above). A producer that typed nothing through an external typer omits the key, so a syntactic report is byte-identical to a pre-rung
   one. A producer MUST NOT emit the key over answers no typer gave. When it does emit the key, every member above
-  except `identity` and `mode` MUST be present. A member that is empty is a claim: `"dependencies": []` says the typer
-  compiled against no dependency. `identity` and `mode` are the two members that may be absent.
+  except `identity` and `mode` MUST be present, and so must every configuration's `id`, `target` and
+  `conditions`. A member that is empty is a claim: `"dependencies": []` says no dependency's manifest or source
+  entered the plan or the compile. `identity` and `mode` are the two members that may be absent.
 - ⟨0.45⟩ **AN ABSENT `typedBy` CLAIMS NOTHING ABOUT HOW A REPORT WAS TYPED.** Absence is neither "syntactic" nor
   "compiler-typed". A pre-rung report, a syntactic engine and a typed engine that has not ported this clause all
   omit the key. A consumer MUST NOT read the absence as either answer. A syntactic answer the operator ACCEPTED
@@ -2867,8 +2899,8 @@ The rules:
   in `configurations` and discloses the rest.
 - ⟨0.45⟩ **`environment` MUST NOT BE FILLED FROM THE PRODUCER'S OWN PROCESS ENVIRONMENT.** It records what the
   plan was told, and S-G gives the plan nothing from the host.
-- ⟨0.45⟩ **A DEPENDENCY WHOSE SOURCE DOES NOT MATCH ITS PIN IS NOT COMPILED AGAINST.** The typer compiles against
-  no checkout at another revision, no semver-compatible substitute and no dependency the tree's lock does not pin.
+- ⟨0.45⟩ **A DEPENDENCY WHOSE SOURCE DOES NOT MATCH ITS PIN IS NOT COMPILED AGAINST.** Nor is its manifest read
+  into the plan. The typer compiles against no checkout at another revision, no semver-compatible substitute and no dependency the tree's lock does not pin.
   A producer MUST NOT resolve a version the lock does not pin, by any route: not the newest tag, not the newest
   compatible release, and not by running the tool that writes or updates a lock (`swift package resolve`,
   `cargo generate-lockfile`, `cargo update`). A tree with no lock pins nothing, so every file that imports one of
@@ -2880,6 +2912,20 @@ The rules:
 - ⟨0.45⟩ **THE REPORT IS A FUNCTION OF THE TREE, THE ENGINE VERSION AND `typedBy`, AND OF NOTHING ELSE.** Two scans
   by one engine version, of one tree, under equal `typedBy`, produce byte-identical reports wherever they run.
   This is ⟨0.42⟩'s determinism clause with the typing environment named as an input instead of left ambient.
+- ⟨0.45⟩ **A TYPER'S ANSWERS HANDED OVER IN A FILE ARE READ ONLY WHEN THE FILE PROVES WHICH TYPER TYPED WHICH
+  TREE.** Where the typer runs in a different process from the one that writes the report (WHO THIS RUNG BINDS,
+  above), the producer did not observe the run. So everything `typedBy` will say MUST be checkable from the
+  hand-off itself, and two things MUST be compared before any answer is read:
+  - the typer's identity, against the typer version the producer was built to read;
+  - the identity of the tree the typer read, as a digest the producer recomputes over the same file set. Both
+    sides compute it by an algorithm the hand-off format names. A hasher whose output may change between
+    compiler releases does not identify a tree, because the two binaries need not be built by one compiler.
+
+  A hand-off that fails either comparison is refused before the scan runs, as §3.4's engine-pin mismatch is. The
+  refusal names what differs and the remedy (re-run the typer over this tree, or update the engines), and the
+  hand-off is never read in part. Its path is an S-G operator setting (third rule), so it never comes from a
+  discovered `.candor/config` or from any file in the tree. `typedBy` is written from the hand-off's verified
+  contents.
 - ⟨0.45⟩ **A BASELINE GUARD MUST REFUSE A BASELINE TYPED UNDER A DIFFERENT ENVIRONMENT.** The guard treats it as
   §2.1 treats a differing `version`. If the baseline's `typedBy` and the running scan's differ in any member,
   compared member by member in canonical form, the baseline is invalid gate input. The guard exits 2 without
@@ -2902,10 +2948,15 @@ The rules:
     is reviewed before the first removal lands. Until it exists, a producer MUST give the typer's answer the
     ⟨0.42⟩ status: it may add a charge, an edge, an `invisible` or an `Unknown`, and it may not withdraw any of them
     relative to what the same engine reports without the typer.
-  - TWO CONDITIONS THAT ARE ALREADY FIXED, necessary and not sufficient. First, every configuration atom the tree
+  - THREE CONDITIONS THAT ARE ALREADY FIXED, necessary and not sufficient. First, every configuration atom the tree
     sets or declares is bound in §4 ⟨0.38⟩'s sense: both arms are compiled or both are kept, whether or not the
     tree declared the atom, so an atom the tree chooses cannot select which arm a withdrawal is judged on. Second,
-    no source is compiled against that the lock does not pin (the rule above).
+    no source is compiled against that the lock does not pin (the rule above). Third, **a pin is evidence only for
+    content the producer has verified against it.** A revision recorded by a file the tree can write (a checkout's
+    `.git/HEAD`, a vendored checksum file) verifies nothing about the sources beside it: the tree could edit a
+    genuine checkout, or write the pinned revision over sources of its choosing, and compile itself innocent
+    behind a lock pin. So an answer that depends on a dependency of `origin: checkout` is never the evidence for a
+    withdrawal unless the producer has compared that checkout's content with the pinned revision's content.
   - HOW IT COMPOSES WITH ⟨0.32⟩ AND ⟨0.42⟩. §2 ⟨0.32⟩ forbids the tree's own build metadata from choosing the
     classpath of the derivation it governs, because an artifact could compile itself innocent. That sentence is NOT
     amended here, and it still governs candor-java's peek derivation. The ruling is a future, explicit exception for
@@ -3067,9 +3118,15 @@ is the same on both sides whatever either one spells.
   Toolchain and SDK code runs as the toolchain does: the compiler, and the macro plugins the toolchain or SDK
   ships. `cargo metadata` is also toolchain code, and it is the one toolchain binary that READS build descriptions:
   it reads the manifests and the lock as data and runs no build script, no procedural macro and no tree-chosen
-  binary. It runs in a mode that neither resolves nor writes a lock (`--frozen`, or `--locked --offline`). On a
-  tree without a lock it refuses, and the tree is S-A's lockless case, never a resolution. It runs under this section's other rules: the tree's cargo configuration reaches it only through the
-  third rule's allowlist, and it fetches only as the last rule permits. Facts a typer's loader asks the toolchain
+  binary. It MUST run in a mode that neither resolves nor writes a lock. `--locked` is sufficient: cargo then
+  refuses rather than resolve or rewrite the lock, and it fetches only what the lock pins. On a tree without a lock
+  it refuses, and the tree is S-A's lockless case, never a resolution. Running offline is NOT required by this rule.
+  An offline run is the operator's choice, and it fetches nothing (last rule). Required, it would leave every
+  dependency untyped on a cold cache, which is how most CI runs start. *Measured on candor-rust's typer (T1,
+  2026-11-29): always-offline left 33 of 173 crates (19%) typed against their members only, from cache misses
+  alone.* `cargo metadata` runs under this section's other rules: the tree's cargo configuration reaches it only
+  through the third rule's allowlist, a configuration cargo discovers for itself outside the tree reaches it not at
+  all (last rule), and it fetches only as the last rule permits. Facts a typer's loader asks the toolchain
   for (rust-analyzer's load runs the sysroot's `rustc --print …`) are toolchain code too. The acceptance for them is
   an exec audit against an enumerated set of allowed binaries, not a count of markers. A source that only execution could produce is disclosed at each use and never synthesized: a third-party
   macro's expansion, or a plugin's or run script's output. An oracle instrument that builds the tree to measure an
@@ -3089,7 +3146,8 @@ is the same on both sides whatever either one spells.
   - the toolchain the typer is (`.swift-version`, `rust-toolchain.toml`, `.xcode-version`), and a compiler
     wrapper, runner or credential provider that a tree configuration names;
   - a configuration atom the tree sets, to the extent that it would select an arm instead of being bound (S-A);
-  - an index or store path that the typer's answers are read from;
+  - an index or store path that the typer's answers are read from, including the hand-off file of a typer run in
+    another process (S-A);
   - S-E's `accept syntactic`, and S-C's declared configuration.
 
   Such a setting is honoured only from the operator, through one of two channels: the command line, or a
@@ -3102,12 +3160,17 @@ is the same on both sides whatever either one spells.
   below, the evaluation is a reading of the text, which is the status SwiftSyntax's `#if` evaluation and κ's literal
   reading already have. It is not an execution.
   1. **The evaluator MUST have no observation primitive.** Only the description's own bindings and a fixed
-     vocabulary of the build-description API are in scope. It refuses any import beyond that vocabulary, and any
-     read of the host: the process environment, the filesystem, processes, the clock, randomness, the network, and
-     the description's own location. The environment is answered as `typedBy.environment`, which is empty unless
-     the operator supplied values. A condition over the TARGET (`os`, `arch`, `canImport`) is answered from the
-     plan's recorded target, which is `typedBy.target`, never from the host running the scan. A `canImport` is
-     answered from the target's SDK even when the host's SDK differs or is absent.
+     vocabulary of the build-description API are in scope. An import beyond that vocabulary brings no name into
+     scope. The import itself is not refused, and a use of any name the vocabulary does not supply (an identifier,
+     a type, a member or an operator) refuses as unknown. *Refusing the import instead would refuse 11 of the 38
+     packages in candor-swift's typer pool, which import Foundation and use nothing from it (R2086).* The
+     evaluator also refuses any read of the host, whatever name spells it: the process environment, the
+     filesystem, processes, the clock, randomness, the network, and the description's own location. The
+     environment is answered as `typedBy.environment`, which is empty unless the operator supplied values. A
+     condition over the TARGET (`os`, `arch`, `canImport`) is answered from the target of the configuration being
+     planned, which is that element's `typedBy.configurations[].target`, never from the host running the scan. A
+     plan for configurations of two targets is two evaluations. A `canImport` is answered from the target's SDK
+     even when the host's SDK differs or is absent.
   2. **The evaluator MUST terminate by construction.** It iterates only over a literal collection or over the
      description's own declared targets. It has no unbounded loop, no recursion, and no call to anything but a
      plain value-returning function. A step budget backs this, and exhausting the budget refuses.
@@ -3123,6 +3186,10 @@ is the same on both sides whatever either one spells.
   - it offers no credential (no helper, keychain, agent or prompt);
   - it uses https only, and so no transport that can execute or reach the host (`ext::`, `file:`, ssh);
   - it runs no hook, no filter (an LFS smudge, for example) and no submodule;
+  - it takes no setting from a configuration file the fetching tool discovers for itself, such as an ancestor
+    `.cargo/config.toml` that cargo finds by walking up from its working directory, or a global or system
+    gitconfig. Such a file is neither the tree's allowlisted data nor a channel the operator named (third rule),
+    so the producer keeps the tool from reaching it;
   - it treats the result as data.
 
   The URLs come from an untrusted tree. Offering the operator's credentials to them, or using a transport that
