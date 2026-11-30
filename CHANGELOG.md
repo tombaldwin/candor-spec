@@ -25,6 +25,11 @@ Run it after any patch-cycle commit that adds a section here.
 
 ## Unreleased
 
+## [0.44.2] — 2026-11-30
+
+- **0.44.2 patch cycle; SPEC.md unchanged, floor stays ⟨0.44⟩.** SOUNDNESS register: candor-rust closes R2121 and R2113 (a consumer chaining an incomplete producer keeps its hedges) and R2117; candor-swift closes R2094 (the floor hedge no longer depends on hash order). Rows filed for the draft ⟨0.45⟩ typer lanes (R2072–R2075, R2082–R2100, R2105–R2116) and R2122–R2125.
+
+
 ## [0.44.1] — 2026-11-28
 
 - **0.44.1 patch cycle; SPEC.md unchanged, floor stays ⟨0.44⟩.** SOUNDNESS register: the swift floor lane closes R2031–R2036, R2038, R2039, R2043–R2045 and R2047, the swift no-execution fix closes R2065, and the rust floor lane closes R2061, R1323, R1571, R1701, R1735, R1764, R1777, R1778, R1827 and files closed rows R2062–R2064. New open rows: R2068 (rust: a dependency path binds a same-leaf local type, a fabrication already on 0.44.0), R2069, R2070, R2071.
