@@ -2816,7 +2816,7 @@ dependency moved 9 index occurrences with no diagnostic.
   "plan":           [ "none" | "declared" | "evaluated" | "operator", … ],
   "environment":    { },
   "dependencies":   [ { "package": "<name as the lock spells it>", "revision": "<pinned revision>",
-                        "origin": "pin" | "checkout" | "operator" } ],
+                        "origin": "pin" | "checkout" | "tree" | "operator" } ],
   "identity":       "<identity scheme, S-D>",
   "mode":           "serve"
 }
